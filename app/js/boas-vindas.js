@@ -13,18 +13,21 @@
   const { icone, esc } = GS;
 
   const BASE = window.GS_TOUR_BASE || 'https://gscash.com.br/';
-  const VIDEO = BASE + 'tour.mp4';
-  const CAPA = BASE + 'tour-capa.jpg';
-  const DURACAO = '1:03';
+  // celular: vídeo em pé, com as telas do app no celular; computador: horizontal, com as telas do site.
+  // tour-capa.jpg é um quadro da versão do celular em formato largo: serve de miniatura no cartão do Painel.
+  const CELULAR = matchMedia('(max-width: 700px)').matches;
+  const TOUR = CELULAR
+    ? { video: BASE + 'tour-celular.mp4', capa: BASE + 'tour-celular-capa.jpg', miniatura: BASE + 'tour-capa.jpg', duracao: '0:51' }
+    : { video: BASE + 'tour-computador.mp4', capa: BASE + 'tour-computador-capa.jpg', miniatura: BASE + 'tour-computador-capa.jpg', duracao: '0:54' };
 
   const PLAY = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>';
 
   // capa com o botão de play; o vídeo só começa quando a pessoa clica (com som)
-  function capa(classe) {
-    return `<button type="button" class="${classe}" data-tocar aria-label="Assistir ao tour do GSCASH (${DURACAO})">
-      <img src="${CAPA}" alt="">
+  function capa(classe, imagem) {
+    return `<button type="button" class="${classe}" data-tocar aria-label="Assistir ao tour do GSCASH (${TOUR.duracao})">
+      <img src="${imagem}" alt="">
       <span class="tour-play">${PLAY}</span>
-      <span class="tour-duracao">${DURACAO}</span>
+      <span class="tour-duracao">${TOUR.duracao}</span>
     </button>`;
   }
 
@@ -87,7 +90,7 @@
     const corpo = GS.el('div', 'tour');
     corpo.innerHTML = `
       <p class="tour-texto">Veja em 1 minuto como anotar seus gastos e entender para onde vai o seu dinheiro.</p>
-      <div class="tour-video">${capa('tour-capa')}</div>`;
+      <div class="tour-video${CELULAR ? ' vertical' : ''}">${capa('tour-capa', TOUR.capa)}</div>`;
     const moeda = primeiraVez ? escolhaDeMoeda() : null;
     if (moeda) corpo.append(moeda.el);
 
@@ -110,7 +113,7 @@
 
     corpo.querySelector('[data-tocar]').addEventListener('click', () => {
       const area = corpo.querySelector('.tour-video');
-      area.innerHTML = `<video controls autoplay playsinline poster="${CAPA}" src="${VIDEO}"></video>`;
+      area.innerHTML = `<video controls autoplay playsinline poster="${TOUR.capa}" src="${TOUR.video}"></video>`;
       area.querySelector('video').addEventListener('error', () => {
         area.innerHTML = `<div class="tour-erro">${icone('alert')}<p><strong>Não foi possível carregar o vídeo agora.</strong> Verifique sua conexão e tente de novo.</p></div>`;
       });
@@ -145,7 +148,7 @@
 
     alvo.classList.remove('hidden');
     alvo.innerHTML = `
-      ${capa('passos-video')}
+      ${capa('passos-video', TOUR.miniatura)}
       <div class="passos-lado">
         <h2 class="passos-titulo">Seus primeiros passos</h2>
         <p class="passos-sub">${feitos} de ${passos.length} concluído${feitos === 1 ? '' : 's'} · duração aproximada: 2 minutos</p>

@@ -774,6 +774,8 @@ main.carregando .card::after {
 .tour-texto { margin: 0 0 16px; color: var(--text-2); }
 .tour-video { position: relative; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; background: var(--primary); }
 .tour-video video { width: 100%; height: 100%; display: block; background: #000; }
+/* celular: vídeo em pé, da altura que cabe na janela junto com o texto e os botões */
+.tour-video.vertical { aspect-ratio: 9 / 16; height: min(62vh, 560px); width: auto; max-width: 100%; margin: 0 auto; }
 .tour-capa, .passos-video {
   position: relative; display: block; width: 100%; height: 100%; padding: 0;
   border-radius: inherit; overflow: hidden; cursor: pointer; background: var(--primary);

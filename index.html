@@ -109,7 +109,7 @@
   ]
 }
 </script>
-<link rel="stylesheet" href="app/css/fonts.css?v=4d5bffb">
+<link rel="stylesheet" href="app/css/fonts.css?v=9d64347">
 <link rel="preload" as="image" href="tela-painel.webp" type="image/webp">
 <style>
   /* Página inicial do GSCASH (aprovada no Figma em 27/11/2026, arquivo "Landing page nova").
@@ -233,6 +233,7 @@
   /* 6 · veja funcionando */
   .video { margin-top:24px; aspect-ratio:16/9; border-radius:20px; overflow:hidden; background:#081220; border:1px solid rgba(255,255,255,.14); }
   .video video { display:block; width:100%; height:100%; object-fit:cover; }
+  .video.vertical { aspect-ratio:9/16; width:min(100%, 340px); margin-inline:auto; }
   .plataformas { display:flex; flex-wrap:wrap; gap:10px; margin-top:20px; list-style:none; padding:0; }
   .plataformas a { display:flex; align-items:center; gap:8px; padding:10px 14px; border-radius:12px; background:var(--vidro); border:1px solid var(--linha); font-size:14px; font-weight:500; text-decoration:none; transition:background .15s, border-color .15s; }
   .plataformas a:hover { background:rgba(255,255,255,.12); border-color:rgba(255,255,255,.28); }
@@ -521,7 +522,10 @@
           <li><a href="https://github.com/GabrielScarpat/GSCash-versoes/releases/latest/download/Instalar-GSCASH.exe" data-baixar><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>Windows</a></li>
         </ul>
       </div>
-      <div class="video surge d2"><video src="tour.mp4" poster="tour-capa.jpg" controls preload="none" playsinline aria-label="Tour de 1 minuto pelo GSCASH"></video></div>
+      <div class="video surge d2"><video src="tour-computador.mp4" poster="tour-computador-capa.jpg" controls preload="none" playsinline aria-label="Tour de 1 minuto pelo GSCASH"></video></div>
+      <script>/* celular: vídeo em pé, com as telas do app; computador: o horizontal, com as telas do site */
+        (function () { if (!matchMedia('(max-width: 700px)').matches) return; var v = document.currentScript.previousElementSibling, f = v.querySelector('video');
+          v.classList.add('vertical'); f.poster = f.poster.replace('tour-computador', 'tour-celular'); f.src = f.src.replace('tour-computador', 'tour-celular'); })();</script>
     </div>
   </section>
 
@@ -658,7 +662,7 @@
     }
   })();
 </script>
-<script src="app/js/baixar.js?v=4d5bffb"></script>
+<script src="app/js/baixar.js?v=9d64347"></script>
 <script>
   // no iPhone e no iPad o botão do topo leva para a App Store; nos outros aparelhos, para o instalador do Windows
   (function () {
