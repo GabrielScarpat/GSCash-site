@@ -134,9 +134,11 @@ window.GS = window.GS || {};
 
     /* Valor de um investimento.
        inv: registro (ou null: carteira antiga, sem taxa); carteira; transacoes: todas.
+       ate (opcional): calcula até esse dia em vez de hoje (ex.: o dia em que o resgate foi feito);
+       nesse caso "hoje" é o valor naquele dia e só contam as entradas e saídas até ele.
        Devolve { hoje, noVencimento, investido, ganho } em centavos (estimados). */
-    estimar(inv, carteira, transacoes) {
-      const hojeIso = iso(GS.hoje());
+    estimar(inv, carteira, transacoes, ate) {
+      const hojeIso = ate && ate < iso(GS.hoje()) ? ate : iso(GS.hoje());
       const previsto = t => t.id === `${carteira.id}-vr` || t.id === `${carteira.id}-vt`;
       // entradas e saídas de dinheiro (transferências); rendimentos lançados não são dinheiro novo
       const fluxos = transacoes.filter(t => t.tipo === 'transferencia' && !previsto(t) && t.data <= hojeIso

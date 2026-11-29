@@ -1690,6 +1690,15 @@ window.GS = window.GS || {};
       const valor = Math.round(Number(dados.valor) || 0);
       if (valor <= 0) return falhar('Informe quanto entrou na conta.');
       const data = dados.data || GS.isoData(hoje());
+      // a data é a do dia em que o dinheiro saiu: não pode ser no futuro nem antes da última movimentação
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) return falhar('Escolha a data do resgate.');
+      if (data > GS.isoData(hoje())) return falhar('A data do resgate não pode ser no futuro.');
+      const previstaDele = t => t.id === `${id}-vr` || t.id === `${id}-vt`;
+      const ultimaMov = db.transacoes.filter(t => !previstaDele(t) && t.tipo === 'transferencia' && (t.destinoId === id || t.carteiraId === id))
+        .map(t => t.data).sort().pop();
+      const infoInv = db.investimentos.find(v => v.id === id);
+      const minima = [ultimaMov, infoInv && infoInv.valorAtualEm].filter(Boolean).sort().pop();
+      if (minima && data < minima) return falhar(`Escolha uma data a partir de ${GS.dataMedia(GS.parseData(minima))}, a última movimentação deste investimento.`);
       removerPrevistas(db, id);
       const contabil = GS.calc.saldoCarteira(carteira, db.transacoes, data);
       const estimado = Math.round(Number(dados.estimado) || 0);

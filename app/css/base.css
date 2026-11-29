@@ -255,4 +255,6 @@ svg { flex-shrink: 0; }
 }
 
 .grid { display: grid; gap: 22px; }
+/* um texto comprido que não quebra (nome de carteira, categoria) não alarga a coluna além da tela */
+.grid > * { min-width: 0; }
 .stack { display: flex; flex-direction: column; gap: 22px; }

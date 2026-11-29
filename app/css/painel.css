@@ -79,6 +79,7 @@
   gap: 4px 40px;
 }
 
+.wallet-legend > li { min-width: 0; }   /* nome comprido de carteira não alarga a lista */
 .wallet-legend a {
   display: flex;
   align-items: center;
@@ -221,7 +222,8 @@
 }
 
 @media (max-width: 760px) {
-  .res-item strong { font-size: 22px; }
+  .res-item { min-width: 0; }
+  .res-item strong { font-size: min(22px, 5.6vw); }   /* Entrou e Saiu cabem lado a lado no celular estreito */
   .sobrou strong { font-size: 26px; }
   .investiu .info #investiuInfo { display: none; }   /* sem espaço: fica só a seta */
   .legenda-evo { order: 3; width: 100%; }

@@ -136,12 +136,25 @@
     }).join('');
   }
 
+  // quanto um investimento já resgatado rendeu: tudo o que saiu dele menos tudo o que foi aplicado
+  function rendeuTexto(c) {
+    let aplicado = c.saldoInicial || 0, retirado = 0;
+    ctx.transacoes.forEach(t => {
+      if (t.tipo !== 'transferencia' || t.id.startsWith(`${c.id}-v`)) return;
+      if (t.destinoId === c.id) aplicado += t.valor;
+      else if (t.carteiraId === c.id) retirado += t.valor;
+    });
+    const r = retirado - aplicado;
+    if (!retirado) return '';
+    return r >= 0 ? ` · <b class="pos">rendeu ${GS.moeda(r)}</b>` : ` · <b class="neg">perdeu ${GS.moeda(-r)}</b>`;
+  }
+
   function desenharResgatados() {
     const lista = ctx.carteiras.filter(c => c.tipo === 'investimento' && (ctx.investimento.get(c.id) || {}).resgatadoEm);
     $('resgatados').classList.toggle('hidden', !lista.length);
     $('resgatados').innerHTML = lista.length ? `
       <div class="card-head"><h2 class="card-title">Resgatados</h2><span class="card-sub">${GS.plural(lista.length, 'investimento', 'investimentos')}</span></div>
-      <ul class="inv-resg">${lista.map(c => `<li><span>${esc(c.nome)}</span><small>resgatado em ${GS.dataMedia(GS.parseData(ctx.investimento.get(c.id).resgatadoEm))}</small>
+      <ul class="inv-resg">${lista.map(c => `<li><span class="txt"><b>${esc(c.nome)}</b><small>resgatado em ${GS.dataMedia(GS.parseData(ctx.investimento.get(c.id).resgatadoEm))}${rendeuTexto(c)}</small></span>
         <button type="button" class="icon-btn" data-menu="${c.id}" aria-label="Mais opções de ${esc(c.nome)}">${icone('more')}</button></li>`).join('')}</ul>` : '';
   }
 
@@ -158,12 +171,15 @@
   // a mesma janela do Novo lançamento, já em "Aplicação" e com este investimento
   const aplicarMais = c => GS.abrirFormTransacao(null, { tipo: 'aplicacao', investimentoId: c.id });
 
-  function janelaValor({ titulo, texto, valorInicial, comConta, contaInicial, extra = '', botao, aoConfirmar }) {
+  // antes: HTML acima do texto (ex.: o campo de data); rotuloValor e dicaValor: título e explicação do campo de valor
+  function janelaValor({ titulo, texto, valorInicial, comConta, contaInicial, extra = '', antes = '', rotuloValor = '', dicaValor = '', botao, aoConfirmar }) {
     const contas = GS.calc.disponiveis(ctx.carteiras);
     const corpo = GS.el('div', 'inv-janela');
+    const valorHtml = '<div class="input money"><span class="prefix">R$</span><input data-valor></div>';
     corpo.innerHTML = `
-      <p>${texto}</p>
-      <div class="input money"><span class="prefix">R$</span><input data-valor></div>
+      ${antes}
+      <p data-texto>${texto}</p>
+      ${rotuloValor ? `<div class="field"><span class="field-label">${esc(rotuloValor)}</span>${valorHtml}${dicaValor ? `<small class="inv-dica">${esc(dicaValor)}</small>` : ''}</div>` : valorHtml}
       ${comConta ? '<div class="field"><span class="field-label">Entra em</span><div data-slot="conta"></div></div>' : ''}
       ${extra}
       <div class="inv-contas" data-contas></div>`;
@@ -186,7 +202,7 @@
         GS.salvando(ok, false);
       }
     });
-    return { corpo, campo };
+    return { corpo, campo, ok };
   }
 
   function atualizarValor(c) {
@@ -199,22 +215,62 @@
     });
   }
 
+  // Resgate com a data em que o dinheiro saiu: o valor estimado, o rendimento e os lançamentos
+  // (rendimento e transferência de volta) ficam todos nesse dia, e não no dia em que foi anotado.
   function resgatar(c) {
-    const e = estimativas.get(c.id);
-    const { corpo, campo } = janelaValor({
+    const inv = ctx.investimento.get(c.id);
+    const hojeIso = hojeIsoAgora();
+    const previsto = t => t.id.startsWith(`${c.id}-v`);
+    const semPrevistas = ctx.transacoes.filter(t => !previsto(t));
+    // não dá para resgatar antes da última aplicação (ou do último valor informado à mão)
+    const movimentos = semPrevistas.filter(t => t.tipo === 'transferencia' && (t.destinoId === c.id || t.carteiraId === c.id)).map(t => t.data);
+    const minima = [...movimentos, inv && inv.valorAtualEm].filter(Boolean).sort().pop() || '';
+    let data = hojeIso, mexeuNoValor = false;
+    const estimadoEm = d => (GS.indices.estimar(inv, c, ctx.transacoes, d) || {}).hoje || 0;
+    const contabilEm = d => GS.calc.saldoCarteira(c, semPrevistas, d);
+
+    const { corpo, campo, ok } = janelaValor({
       titulo: `Resgatar ${c.nome}`, botao: 'Resgatar', comConta: true,
-      texto: `Hoje vale cerca de <b>${GS.moeda(e.hoje)}</b> (antes de impostos). Quanto entrou na conta?`,
-      valorInicial: e.hoje,
-      extra: '<label class="inv-tudo"><input type="checkbox" data-tudo checked> Resgatei tudo</label>',
+      antes: '<div class="field"><span class="field-label">Data do resgate</span><div data-slot="data"></div></div>',
+      texto: '', rotuloValor: 'Valor retirado', dicaValor: 'O que caiu na conta, já com o imposto descontado. Confira no extrato.',
+      valorInicial: estimadoEm(data),
+      extra: '<label class="inv-tudo"><input type="checkbox" data-tudo checked> Resgatei tudo</label><p class="inv-aviso" data-aviso hidden></p>',
       aoConfirmar: async ({ valor, contaId, corpo: c2 }) => {
         const total = c2.querySelector('[data-tudo]').checked;
-        const r = await GS.api.resgatarInvestimento(c.id, { valor, destinoId: contaId, total, estimado: e.hoje, data: GS.isoData(GS.hoje()) });
+        const r = await GS.api.resgatarInvestimento(c.id, { valor, destinoId: contaId, total, estimado: estimadoEm(data), data });
         GS.toast(r.ganho > 0 ? `Resgate salvo · +${GS.moeda(r.ganho)} em Rendimentos` : 'Resgate salvo');
       },
     });
+    const tudo = corpo.querySelector('[data-tudo]'), aviso = corpo.querySelector('[data-aviso]');
+
+    function pintar() {
+      const foraDoPrazo = data > hojeIso ? 'A data do resgate não pode ser no futuro.'
+        : minima && data < minima ? `Escolha uma data a partir de ${GS.dataMedia(GS.parseData(minima))}, a última movimentação deste investimento.` : '';
+      aviso.textContent = foraDoPrazo;
+      aviso.hidden = !foraDoPrazo;
+      ok.disabled = !!foraDoPrazo;
+      const estimado = estimadoEm(data);
+      const quando = data === hojeIso ? 'Hoje vale' : `Em ${GS.dataMedia(GS.parseData(data))} valia`;
+      corpo.querySelector('[data-texto]').innerHTML = `${quando} cerca de <b>${GS.moeda(estimado)}</b> (antes de impostos).`;
+      if (!mexeuNoValor) { campo.valor = estimado; tudo.checked = true; }
+      // o mesmo cálculo do salvamento (resgatarInvestimento): tudo -> diferença do que estava aplicado; parte -> proporcional
+      const contabil = contabilEm(data);
+      const ganho = tudo.checked ? campo.valor - contabil
+        : estimado > 0 ? Math.round(campo.valor * (estimado - contabil) / estimado) : 0;
+      corpo.querySelector('[data-contas]').innerHTML = foraDoPrazo ? '' : `
+        <div><span>Volta para a conta</span><b class="num">${GS.moeda(campo.valor - ganho)}</b></div>
+        <div><span>${ganho >= 0 ? 'Rendimentos (receita)' : 'Perda'}</span><b class="num ${ganho >= 0 ? 'pos' : 'neg'}">${ganho >= 0 ? '+' : '−'}${GS.moeda(Math.abs(ganho))}</b></div>
+        <div><span>Tudo lançado em</span><b>${esc(GS.dataMedia(GS.parseData(data)))}</b></div>`;
+    }
+    const campoData = GS.campoData(data, iso => { data = iso; pintar(); });
+    corpo.querySelector('[data-slot="data"]').append(campoData.el);
     corpo.querySelector('[data-valor]').addEventListener('input', () => {
-      corpo.querySelector('[data-tudo]').checked = campo.valor >= e.hoje - 100;
+      mexeuNoValor = true;
+      tudo.checked = campo.valor >= estimadoEm(data) - 100;
+      pintar();
     });
+    tudo.addEventListener('change', () => { mexeuNoValor = true; pintar(); });
+    pintar();
   }
 
   function confirmarVencimento(c) {

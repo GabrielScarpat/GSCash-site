@@ -54,14 +54,18 @@
 .inv-prazo .linha .dir { text-align: right; }
 .inv-prazo .linha b { color: var(--text); }
 .inv-pe { display: flex; gap: 8px; }
-.inv-pe .btn { flex: 1; height: 40px; }
+.inv-pe .btn { flex: 1 1 0; min-width: 0; height: 40px; padding-inline: 10px; white-space: nowrap; }   /* os dois botões dividem o espaço e o menu nunca sai do card */
 .inv-pe .icon-btn { flex: none; }
 
 .inv-resg { list-style: none; margin: 0; padding: 0; }
 .inv-resg li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--border); }
 .inv-resg li:first-child { border-top: 0; }
-.inv-resg li span { flex: 1; min-width: 0; font-weight: 500; }
+.inv-resg li .txt { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.inv-resg li .txt > b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .inv-resg li small { color: var(--muted); font-size: 13px; }
+.inv-resg li small b { font-weight: 500; white-space: nowrap; }
+.inv-resg li small b.pos { color: var(--success); }
+.inv-resg li small b.neg { color: var(--danger); }
 
 /* cadastro */
 .inv-chips { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -82,6 +86,8 @@
 .inv-contas { display: grid; gap: 6px; padding: 12px 14px; border-radius: 12px; background: var(--surface-2); font-size: 14px; }
 .inv-contas div { display: flex; justify-content: space-between; gap: 10px; color: var(--text-2); }
 .inv-contas b { color: var(--text); }
+.inv-dica { display: block; margin-top: 6px; color: var(--muted); font-size: 13px; line-height: 1.4; }
+.inv-aviso { margin: 0; color: var(--danger); font-size: 13.5px; line-height: 1.4; }
 .inv-tudo { display: flex; align-items: center; gap: 8px; font-size: 14.5px; color: var(--text-2); }
 .inv-tudo input { width: 18px; height: 18px; accent-color: var(--primary); }
 

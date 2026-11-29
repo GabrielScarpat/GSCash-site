@@ -423,5 +423,5 @@
   .fat-lista .mes { font-size: 15px; white-space: nowrap; }
   .fat-lista .mes small { font-size: 13px; }
   .fat-lista .v { min-width: 0; font-size: 15px; white-space: nowrap; }
-  .card-head .card-sub { white-space: nowrap; flex-shrink: 0; }
+  .card-head .card-sub { white-space: nowrap; flex-shrink: 0; max-width: 58%; overflow: hidden; text-overflow: ellipsis; }   /* só um nome comprido de cartão encurta */
 }
