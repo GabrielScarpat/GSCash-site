@@ -279,6 +279,12 @@
 
   /* confirmação ("Excluir?", "Sair da conta?"): alerta no meio da tela, como o do iOS */
   .modal-backdrop.tem-alerta { place-items: center; padding: 24px; }
+  /* teclado aberto: o fundo vira só a parte da tela acima do teclado (components.js) e a janela cabe nela */
+  .modal-backdrop.com-teclado { padding-top: 8px; }
+  .modal-backdrop.com-teclado .modal { max-height: 100%; }
+  .modal-backdrop.com-teclado .modal:not(.lg) { margin-bottom: 8px; max-height: calc(100% - 8px); }
+  .modal-backdrop.com-teclado .modal.lg { height: 100%; }
+  .modal-backdrop.com-teclado .modal-foot { padding-bottom: 12px; }
   .modal.alerta { width: min(300px, 100%); height: auto; margin: 0; border-radius: 30px; text-align: center; }
   .modal.alerta .modal-alca, .modal.alerta .modal-close { display: none; }
   .modal.alerta .modal-head { justify-content: center; padding: 22px 18px 4px; }

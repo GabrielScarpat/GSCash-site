@@ -88,6 +88,24 @@ window.GS = window.GS || {};
     const foot = fundo.querySelector('.modal-foot');
     typeof corpo === 'string' ? (body.innerHTML = corpo) : corpo && body.append(corpo);
     typeof rodape === 'string' ? (foot.innerHTML = rodape) : rodape && foot.append(rodape);
+    // o autofocus do HTML abre o teclado sozinho no iPhone e cobre a janela: vira uma marca,
+    // e o foco automático fica só para telas grandes (lá embaixo, ao mostrar a janela)
+    modal.querySelectorAll('[autofocus]').forEach(c => { c.removeAttribute('autofocus'); c.dataset.autofoco = ''; });
+
+    // celular: com o teclado aberto, a janela fica na parte da tela que sobra acima dele
+    // (no iPhone o teclado abre por cima da página, e a janela presa embaixo sumia atrás dele)
+    const vv = window.visualViewport;
+    const caberAcimaDoTeclado = () => {
+      const teclado = window.innerHeight - vv.height;
+      if (teclado > 80 && matchMedia('(max-width: 640px)').matches) {
+        Object.assign(fundo.style, { top: vv.offsetTop + 'px', bottom: 'auto', height: vv.height + 'px' });
+        fundo.classList.add('com-teclado');
+      } else {
+        Object.assign(fundo.style, { top: '', bottom: '', height: '' });
+        fundo.classList.remove('com-teclado');
+      }
+    };
+    if (vv) ['resize', 'scroll'].forEach(ev => vv.addEventListener(ev, caberAcimaDoTeclado));
 
     const focoAnterior = document.activeElement;
     let fechado = false;
@@ -112,6 +130,7 @@ window.GS = window.GS || {};
       fechar() {
         if (fechado) return;
         fechado = true;
+        if (vv) ['resize', 'scroll'].forEach(ev => vv.removeEventListener(ev, caberAcimaDoTeclado));
         pilha.splice(pilha.indexOf(api), 1);
         fundo.classList.remove('show');
         setTimeout(() => {
@@ -167,7 +186,7 @@ window.GS = window.GS || {};
       if (modal.classList.contains('alerta') && [...foot.children].some(b => b.scrollWidth > b.clientWidth + 1)) {
         foot.classList.add('empilhado');
       }
-      const alvo = modal.querySelector('[autofocus]') || modal.querySelector('input:not([type=hidden]):not([type=date])');
+      const alvo = modal.querySelector('[data-autofoco]') ||modal.querySelector('input:not([type=hidden]):not([type=date])');
       if (alvo && window.matchMedia('(min-width: 761px)').matches) alvo.focus();
     });
     return api;

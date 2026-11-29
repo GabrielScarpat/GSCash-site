@@ -418,18 +418,20 @@
       corpo.querySelector('[data-slot="cat"]').append(seletor.el);
     }
 
+    // categoria escolhida pelos três pontinhos ainda sem valor: "Definir", com Cancelar no lugar de Remover
+    const existe = !!cat && cat.orcamento > 0;
     const modal = GS.abrirModal({
-      titulo: meta ? (cat ? 'Editar meta' : 'Definir meta') : (cat ? 'Editar orçamento' : 'Definir orçamento'),
+      titulo: meta ? (existe ? 'Editar meta' : 'Definir meta') : (existe ? 'Editar orçamento' : 'Definir orçamento'),
       corpo,
       tamanho: 'sm',
       rodapeClasse: 'even',
-      rodape: `${cat
+      rodape: `${existe
         ? '<button type="button" class="btn btn-outline" data-remover>Remover</button>'
         : '<button type="button" class="btn btn-outline" data-fechar>Cancelar</button>'}
         <button type="button" class="btn btn-primary" data-salvar>${icone('check')}Salvar</button>`,
     });
 
-    const valor = GS.campoMoeda(corpo.querySelector('#orcValor'), cat ? cat.orcamento : 0);
+    const valor = GS.campoMoeda(corpo.querySelector('#orcValor'), existe ? cat.orcamento : 0);
 
     const gravar = async v => {
       const id = cat ? cat.id : seletor.valor;
@@ -638,8 +640,15 @@
     const b = e.target.closest('[data-menu]');
     if (!b) return;
     const cat = ctx.categoria.get(b.dataset.menu);
+    // meta (receita) ou orçamento (gasto) desta categoria, sem ter que procurar o cartão lá em cima
+    const receita = cat.tipo === 'receita';
+    const tem = cat.orcamento > 0;
     GS.abrirMenu(b, [
       { rotulo: 'Ver transações', icone: 'list', acao: () => { location.href = `transacoes.html?categoria=${encodeURIComponent(cat.id)}&mes=${mesSel}`; } },
+      {
+        rotulo: receita ? (tem ? 'Editar meta' : 'Definir meta') : (tem ? 'Editar orçamento' : 'Definir orçamento'),
+        icone: receita ? 'trending' : 'piggy', escrita: true, acao: () => abrirOrcamento(cat),
+      },
       { rotulo: 'Nova subcategoria', icone: 'plus', escrita: true, acao: () => abrirNovaSubcategoria(cat.id) },
       { rotulo: 'Editar', icone: 'pencil', escrita: true, acao: () => abrirForm(cat) },
       {
