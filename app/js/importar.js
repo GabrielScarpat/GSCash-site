@@ -766,9 +766,10 @@ window.GS = window.GS || {};
      chave: o nome do produto sem as palavras de movimento ("Aplicação RDB" e "Resgate RDB" -> "rdb"),
      usada para juntar as linhas e para lembrar o investimento nas próximas importações. */
   // Mercado Pago: "Dinheiro reservado <caixinha>" (aplicação) e "Dinheiro retirado <caixinha>" (resgate)
-  const PISTA_INV = /\b(aplic\w*|apl|resgates?|resg|cdb|rdb|lci|lca|tesouro|caixinhas?|porquinho|cofrinho|capitalizacao|invest facil|contamax|rende facil|poupanca|investimentos?|fundos?|dinheiro reservado|dinheiro retirado|dinheiro guardado|dinheiro resgatado)\b/;
+  // "aplic" pega aplicação, aplicado, aplic.; "aplicativo" (transporte por aplicativo, compra no aplicativo) não é investimento
+  const PISTA_INV = /\b(aplic(?!ativ)\w*|apl|resgates?|resg|cdb|rdb|lci|lca|tesouro|caixinhas?|porquinho|cofrinho|capitalizacao|invest facil|contamax|rende facil|poupanca|investimentos?|fundos?|dinheiro reservado|dinheiro retirado|dinheiro guardado|dinheiro resgatado)\b/;
   const NAO_INV = /\b(rendimentos?|rend pago|remuneracao|juros|dividendos?|proventos|salario|tarifa|iof)\b/;
-  const AUTOMATICA = /\b(invest facil|contamax|rende facil)\b|\baut\w*\b.*\b(aplic\w*|apl|res|resg)\b|\b(aplic\w*|apl|res|resg)\b.*\baut\w*\b/;
+  const AUTOMATICA = /\b(invest facil|contamax|rende facil)\b|\baut\w*\b.*\b(aplic(?!ativ)\w*|apl|res|resg)\b|\b(aplic(?!ativ)\w*|apl|res|resg)\b.*\baut\w*\b/;
   const SIGLAS = new Set(['cdb', 'rdb', 'lci', 'lca', 'ipca', 'cdi', 'xp', 'btg', 'bb']);
 
   function investimentoDaLinha(titulo) {
