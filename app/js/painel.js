@@ -157,6 +157,7 @@
     const investido = GS.calc.investimentosNoPeriodo(ctx.carteiras, ctx.transacoes, ini, fim);
     desenharResultado(p, receitas, total, Math.round(total / dias), futuro, investido);
     desenharFixos(ctx, p);
+    desenharMetaReceita(ctx, prefs, p, hojeIso);
 
     desenharEvolucao(ctx, hoje);
     desenharCategorias(ctx, despesas, total);
@@ -166,6 +167,59 @@
     desenharCarteiras(ctx, despesas, total);
     desenharUltimos(ctx, ini, fim);
   }
+
+  /* ---------- Meta de receita (opcional) ---------- */
+
+  // a meta é mensal: segue o mês escolhido no Painel; em outros períodos (7 dias, ano…) mostra o mês atual.
+  // Conta só o que já entrou (receita prevista para depois de hoje ainda não foi recebida), como em Categorias.
+  function desenharMetaReceita(ctx, prefs, p, hojeIso) {
+    const el = $('metaReceita');
+    if (!prefs.metaReceitaPainel) {
+      el.innerHTML = `<button type="button" class="meta-mostrar" data-meta-mostrar>${icone('trending')}Mostrar meta de receita mensal</button>`;
+      return;
+    }
+    const base = estado.modo === 'mes' ? p.inicio : GS.hoje();
+    const ini = GS.isoData(new Date(base.getFullYear(), base.getMonth(), 1));
+    const fimMes = GS.isoData(new Date(base.getFullYear(), base.getMonth() + 1, 0));
+    const fim = fimMes < hojeIso ? fimMes : hojeIso;
+    const recebidoPor = new Map(GS.calc.agrupar(ini <= fim ? GS.calc.receitasNoPeriodo(ctx.transacoes, ini, fim) : [], 'categoriaId')
+      .map(g => [g.id, g.total]));
+    const metas = ctx.categorias.filter(c => c.tipo === 'receita' && c.orcamento > 0)
+      .map(c => ({ c, recebido: recebidoPor.get(c.id) || 0 }));
+    const topo = `<div class="card-head"><h2 class="card-title">Meta de receita</h2>
+      <button type="button" class="meta-ocultar" data-meta-ocultar>Ocultar</button></div>`;
+
+    if (!metas.length) {
+      el.innerHTML = `<section class="card meta-card">${topo}
+        ${widgets.vazio('Nenhuma meta definida', 'Defina quanto quer receber por mês em cada categoria de receita.')}
+        <a class="meta-editar" href="categorias.html">Definir metas em Categorias</a></section>`;
+      return;
+    }
+    const recebido = metas.reduce((s, m) => s + m.recebido, 0);
+    const total = metas.reduce((s, m) => s + m.c.orcamento, 0);
+    const bateu = recebido >= total;
+    const pct = Math.round(recebido / total * 100);
+    const nomeMes = GS.mesAno(base).split(' ')[0].toLowerCase();
+    const resumo = bateu
+      ? `<span class="ok">Meta batida${recebido > total ? ` · <b class="num">${GS.moeda(recebido - total)}</b> acima` : ''}</span>`
+      : `<span>${fimMes < hojeIso ? (recebido ? 'Ficaram faltando' : 'Nada recebido · faltaram') : (recebido ? 'Faltam' : 'Nada recebido ainda · faltam')} <b class="num">${GS.moeda(total - recebido)}</b></span>`;
+    el.innerHTML = `<section class="card meta-card">${topo}
+      <div class="meta-total"><strong class="num">${GS.moeda(recebido)}</strong><span>de <span class="num">${GS.moeda(total)}</span> em ${esc(nomeMes)}</span></div>
+      <div class="bar"><span class="${bateu ? 'batida' : ''}" style="width:${Math.min(100, pct)}%"></span></div>
+      <div class="meta-resumo">${resumo}<span>${pct}%</span></div>
+      <ul class="meta-lista">${metas.map(({ c, recebido: r }) => `<li>
+        <span class="ponto" style="background:${esc(c.cor || 'var(--primary)')}"></span><span class="nome">${esc(c.nome)}</span>
+        ${r >= c.orcamento ? '<span class="ok">Meta batida</span>'
+          : `<span class="v"><b class="num">${GS.moeda(r)}</b> de <span class="num">${GS.moeda(c.orcamento)}</span></span>`}</li>`).join('')}</ul>
+      <a class="meta-editar" href="categorias.html">Editar metas</a></section>`;
+  }
+
+  $('metaReceita').addEventListener('click', async e => {
+    const mostrar = e.target.closest('[data-meta-mostrar]');
+    if (!mostrar && !e.target.closest('[data-meta-ocultar]')) return;
+    await GS.api.salvarPreferencia('metaReceitaPainel', !!mostrar);
+    desenhar();
+  });
 
   /* ---------- Saldo atual e previsto ---------- */
 

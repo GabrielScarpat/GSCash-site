@@ -232,3 +232,30 @@
 /* carteiras ocultas na linha do saldo: o olho riscado (o mesmo de ocultar valores) e a quantidade */
 .saldo-ocultas { display: inline-flex; align-items: center; gap: 5px; margin-left: 4px; opacity: .8; font-weight: 600; white-space: nowrap; vertical-align: -1px; }
 .saldo-ocultas svg { width: 15px; height: 15px; flex: none; }
+
+/* ---------- Meta de receita (opcional; botão "Mostrar meta de receita mensal") ---------- */
+.meta-mostrar { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 52px; border: 1px dashed var(--border-strong); border-radius: 18px; background: transparent; color: var(--text-2); font: inherit; font-weight: 500; cursor: pointer; }
+.meta-mostrar svg { width: 18px; height: 18px; }
+.meta-mostrar:hover { color: var(--text); border-color: var(--text-2); }
+.meta-ocultar { background: none; border: 0; padding: 0; color: var(--muted); font: inherit; font-size: 14px; cursor: pointer; }
+.meta-ocultar:hover { color: var(--text); }
+.meta-total { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.meta-total strong { font-size: 26px; font-weight: 700; letter-spacing: -.02em; }
+.meta-total > span { color: var(--muted); font-size: 15px; }
+.meta-card .bar { height: 12px; }
+.meta-card .bar span.batida { background: var(--success); }
+.meta-resumo { display: flex; justify-content: space-between; gap: 12px; margin-top: 10px; font-size: 14px; color: var(--text-2); }
+.meta-resumo b { font-weight: 600; color: var(--text); }
+.meta-card .ok { color: var(--success); font-weight: 500; }
+.meta-lista { list-style: none; margin: 20px 0 0; padding: 18px 0 0; border-top: 1px solid var(--border); display: grid; gap: 12px 40px; }
+.meta-lista li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-width: 0; font-size: 15px; }
+.meta-lista .ponto { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+/* o nome fica inteiro; se não couber com o valor, o valor desce para a linha de baixo */
+.meta-lista .nome { flex: 1 0 auto; max-width: calc(100% - 20px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.meta-lista .v { margin-left: auto; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.meta-lista .v b { color: var(--text); font-weight: 600; }
+.meta-lista .ok { margin-left: auto; font-size: 13.5px; white-space: nowrap; }
+.meta-editar { display: inline-block; margin-top: 16px; font-weight: 500; font-size: 15px; color: var(--primary); text-decoration: none; }
+.meta-editar:hover { text-decoration: underline; }
+@media (min-width: 761px) { .meta-lista { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); } }
+@media (max-width: 760px) { .meta-total strong { font-size: min(24px, 6.4vw); } }
