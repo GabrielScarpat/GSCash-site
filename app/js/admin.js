@@ -194,7 +194,7 @@
       <div class="adm-g2 larga">
         <div class="adm-card adm-graf"><h2>Receita por mês</h2><p class="sub">Por canal, com o total acumulado</p>
           <div id="grafReceita"></div>
-          <div class="adm-leg"><span><i style="background:var(--c-pix)"></i>Pix</span><span><i style="background:var(--c-apple)"></i>Apple</span><span><i style="background:var(--c-google)"></i>Google</span><span><i class="linha" style="background:var(--ok)"></i>Acumulado</span></div>
+          <div class="adm-leg"><span><i style="background:var(--c-pix)"></i>Pix</span><span><i style="background:var(--c-apple)"></i>Apple</span><span><i style="background:var(--c-google)"></i>Google</span><span><i style="background:var(--c-cartao)"></i>Cartão</span><span><i class="linha" style="background:var(--ok)"></i>Acumulado</span></div>
           <p class="sub adm-nao-pagos">Pix gerados e não pagos ${nomePeriodo}: ${d.pix_nao_pagos} (a pessoa chegou até o QR code)</p></div>
         <div class="adm-card adm-graf"><h2>Renovações</h2><p class="sub">Licenças que vencem em cada mês (anual, sem renovação automática)</p>
           <div id="grafRenova"></div></div>
@@ -580,7 +580,7 @@
   }
 
   /* Receita por mês, por canal, com o acumulado */
-  const CANAIS = [['pix', 'Pix', 'var(--c-pix)'], ['apple', 'Apple', 'var(--c-apple)'], ['google', 'Google', 'var(--c-google)']];
+  const CANAIS = [['pix', 'Pix', 'var(--c-pix)'], ['apple', 'Apple', 'var(--c-apple)'], ['google', 'Google', 'var(--c-google)'], ['stripe', 'Cartão', 'var(--c-cartao)']];
   function desenharReceita() {
     const el = $('#grafReceita');
     const linhas = met.receita_mes;
@@ -648,8 +648,8 @@
   }
 
   /* Quem comprou */
-  const NOME_CANAL = { pix: 'Pix', apple: 'Apple', google: 'Google' };
-  const COR_CANAL = { pix: 'var(--c-pix)', apple: 'var(--c-apple)', google: 'var(--c-google)' };
+  const NOME_CANAL = { pix: 'Pix', apple: 'Apple', google: 'Google', stripe: 'Cartão' };
+  const COR_CANAL = { pix: 'var(--c-pix)', apple: 'var(--c-apple)', google: 'var(--c-google)', stripe: 'var(--c-cartao)' };
   const diasDesde = ts => Math.floor((Date.now() - new Date(ts).getTime()) / 86400000);
   const usando = c => c.ultimo_uso && diasDesde(c.ultimo_uso) < 7;
   const venceLogo = c => (new Date(c.validade + 'T00:00:00') - Date.now()) / 86400000 <= 30;

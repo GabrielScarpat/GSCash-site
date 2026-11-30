@@ -147,7 +147,8 @@
   <section id="pagamentos">
     <h2>5. Pagamentos</h2>
     <ul>
-      <li><strong>Pix e cartão de crédito (no navegador e no Windows):</strong> o pagamento é feito pelo Mercado Pago. Guardamos o código do pagamento, o valor, a data, a forma de pagamento e se foi aprovado. Os números do cartão são digitados num formulário do próprio Mercado Pago e <strong>nunca passam por nós</strong>. No cartão, o e-mail, o CPF e o endereço IP de quem paga passam pelo nosso servidor apenas para serem enviados ao Mercado Pago, que os exige; nós não os guardamos. Para evitar fraudes no cartão, a tela de pagamento também carrega um código do Mercado Pago que identifica o aparelho usado na compra.</li>
+      <li><strong>Pix (no navegador e no Windows):</strong> o pagamento é feito pelo Mercado Pago. Guardamos o código do pagamento, o valor, a data, a forma de pagamento e se foi aprovado.</li>
+      <li><strong>Cartão de crédito (no navegador e no Windows):</strong> o pagamento é feito pelo Stripe. Guardamos o código do pagamento, o valor, a data, a forma de pagamento e se foi aprovado. Os números do cartão são digitados num formulário do próprio Stripe e <strong>nunca passam por nós</strong>. O e-mail da conta é enviado ao Stripe para o recibo e a prevenção de fraudes, e a tela de pagamento carrega códigos do Stripe que identificam o aparelho usado na compra.</li>
       <li><strong>Compra no app do iPhone:</strong> o pagamento é feito pela Apple, com a sua conta da App Store. Recebemos da Apple apenas o recibo da compra (código, produto, data e valor), para liberar a licença na sua conta. Não recebemos seus dados de pagamento.</li>
       <li><strong>Compra no app do Android:</strong> o pagamento é feito pelo Google Play, com a sua conta Google. Consultamos o Google apenas para confirmar a compra (código, produto, situação, data e valor) e liberar a licença na sua conta. Não recebemos seus dados de pagamento.</li>
     </ul>
@@ -163,7 +164,8 @@
         <tr><td>Google</td><td>Login com Google (se você escolher) e envio dos e-mails de confirmação e de recuperação de senha.</td></tr>
         <tr><td>Apple</td><td>Login com a Apple (se você escolher) e compras feitas no app do iPhone.</td></tr>
         <tr><td>Google Play</td><td>Compras feitas no app do Android (confirmação da compra para liberar a licença).</td></tr>
-        <tr><td>Mercado Pago</td><td>Pagamentos por Pix e cartão de crédito.</td></tr>
+        <tr><td>Mercado Pago</td><td>Pagamentos por Pix.</td></tr>
+        <tr><td>Stripe</td><td>Pagamentos por cartão de crédito.</td></tr>
         <tr><td>Serviço de notificações do seu navegador</td><td>Entrega do lembrete diário no navegador (Google, Apple, Mozilla ou Microsoft, conforme o navegador que você usa). Ele recebe só o texto do lembrete, nunca seus lançamentos.</td></tr>
         <tr><td>GitHub</td><td>Hospedagem do site, do app no navegador e dos arquivos de atualização do app para Windows. O GitHub não recebe seus dados financeiros.</td></tr>
       </tbody>
@@ -190,7 +192,7 @@
       <li>Seus dados ficam guardados <strong>enquanto a sua conta existir</strong>.</li>
       <li>Quando você exclui um lançamento, categoria ou carteira no app, ele deixa de aparecer, mas fica marcado como excluído no banco, para manter seus aparelhos em sincronia. Se você quiser que esses itens sejam apagados de vez, é só pedir.</li>
       <li><strong>Excluir a conta:</strong> no app, vá em <strong>Configurações</strong> e toque em <strong>Excluir minha conta</strong> (ou toque na sua inicial, no canto de cima). Antes, o app oferece uma planilha com todos os seus dados. Ao confirmar, a conta e todos os dados dela (lançamentos, carteiras, categorias, investimentos, dívidas, licença, pagamentos, indicações e lembretes) são apagados na hora. Se preferir, peça a exclusão por e-mail, e apagamos em até 30 dias.</li>
-      <li>Os comprovantes de pagamento continuam com o Mercado Pago, com a Apple ou com o Google, que os guardam pelo tempo que a lei exige.</li>
+      <li>Os comprovantes de pagamento continuam com o Mercado Pago, com o Stripe, com a Apple ou com o Google, que os guardam pelo tempo que a lei exige.</li>
       <li>Registros de acesso são guardados pelo tempo exigido pelo Marco Civil da Internet (Lei nº 12.965/2014).</li>
     </ul>
   </section>

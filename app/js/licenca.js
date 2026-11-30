@@ -170,76 +170,45 @@ window.GS = window.GS || {};
     return info;
   })();
 
-  /* ---------- janela "Comprar licença" (Pix ou cartão, pelo Mercado Pago) ----------
+  /* ---------- janela "Comprar licença" (Pix pelo Mercado Pago, cartão pelo Stripe) ----------
      1. resumo e forma de pagamento
      2. Pix: QR code e copia e cola, conferindo o pagamento a cada 4 s
-        cartão: formulário do próprio Mercado Pago (Card Payment Brick), à vista
-     3. pronto. Quem libera a licença é a Edge Function "pix", quando o Mercado Pago aprova. */
+        cartão: Checkout embutido do Stripe, à vista
+     3. pronto. Quem libera a licença é a Edge Function "pix" (Pix) ou "stripe" (cartão), quando o pagamento é aprovado. */
 
   const noCelular = () => matchMedia('(max-width: 640px)').matches;
   const hora = iso => new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
   const MSG_PIX = 'Não foi possível gerar o Pix agora. Verifique a conexão e tente de novo.';
   const MSG_CARTAO = 'Não foi possível pagar com cartão agora. Verifique a conexão e tente de novo.';
 
-  async function pedirPagamento(corpo, msgPadrao = MSG_PIX) {
-    const { data: r, error } = await GS.supabase.functions.invoke('pix', { body: corpo });
+  // funcao: 'pix' (Mercado Pago) ou 'stripe' (cartão)
+  async function pedirPagamento(corpo, msgPadrao = MSG_PIX, funcao = 'pix') {
+    const { data: r, error } = await GS.supabase.functions.invoke(funcao, { body: corpo });
     if (!error) return r;
     let msg = msgPadrao;
     try { msg = (await error.context.json()).erro || msg; } catch (e) { /* sem corpo: fica a mensagem padrão */ }
     throw new Error(msg);
   }
 
-  // SDK do Mercado Pago (monta o formulário do cartão): só carrega quando a pessoa escolhe cartão.
-  // Os números do cartão ficam nos campos do Mercado Pago; o GSCASH só recebe um token de uso único.
-  let sdkMP = null;
-  function carregarSdkMP() {
-    // identificação do aparelho para o antifraude do Mercado Pago (cria window.MP_DEVICE_SESSION_ID).
-    // Sem ela a compra continua, só com mais chance de ser recusada "por segurança".
-    if (!document.querySelector('script[data-mp-seguranca]')) {
-      const seg = document.createElement('script');
-      seg.src = 'https://www.mercadopago.com/v2/security.js';
-      seg.setAttribute('view', 'checkout');
-      seg.dataset.mpSeguranca = '';
-      seg.onerror = () => seg.remove();
-      document.head.append(seg);
-    }
-    if (!sdkMP) {
-      sdkMP = new Promise((ok, falha) => {
+  // Stripe.js (monta o Checkout do cartão): só carrega quando a pessoa escolhe cartão.
+  // Os números do cartão ficam nos campos do Stripe; o GSCASH nunca os vê.
+  let sdkStripe = null;
+  function carregarSdkStripe() {
+    if (window.Stripe) return Promise.resolve();
+    if (!sdkStripe) {
+      sdkStripe = new Promise((ok, falha) => {
         const s = document.createElement('script');
-        s.src = 'https://sdk.mercadopago.com/js/v2';
+        s.src = 'https://js.stripe.com/v3/';
         s.onload = ok;
         s.onerror = () => {
-          sdkMP = null;
+          sdkStripe = null;
           s.remove();
           falha(new Error(MSG_CARTAO));
         };
         document.head.append(s);
       });
     }
-    return sdkMP;
-  }
-
-  // o formulário do Mercado Pago com as cores do GSCASH
-  function estiloCartao() {
-    const cor = nome => getComputedStyle(document.documentElement).getPropertyValue(nome).trim();
-    return {
-      theme: 'default',
-      customVariables: {
-        baseColor: cor('--primary'),
-        textPrimaryColor: cor('--text'),
-        textSecondaryColor: cor('--text-2'),
-        formBackgroundColor: cor('--surface'),
-        inputBackgroundColor: '#ffffff',
-        outlinePrimaryColor: cor('--border-strong'),
-        outlineSecondaryColor: cor('--border'),
-        errorColor: cor('--danger'),
-        successColor: cor('--success'),
-        borderRadiusSmall: '10px',
-        borderRadiusMedium: '12px',
-        borderRadiusLarge: '14px',
-        formPadding: '0px',
-      },
-    };
+    return sdkStripe;
   }
 
   async function copiar(botao, texto) {
@@ -276,11 +245,11 @@ window.GS = window.GS || {};
     let fechado = false;
     let espera;
     let pagAtual = null;  // pagamento que está sendo conferido: { id, forma }
-    let brick = null;     // formulário do cartão montado
+    let checkout = null;  // Checkout do cartão (Stripe) montado
     let forma = 'pix';
     const desmontar = () => {
-      try { brick?.unmount(); } catch (e) { /* já saiu da tela */ }
-      brick = null;
+      try { checkout?.destroy(); } catch (e) { /* já saiu da tela */ }
+      checkout = null;
     };
     const modal = GS.abrirModal({
       titulo: 'Comprar licença',
@@ -334,7 +303,7 @@ window.GS = window.GS || {};
           ${opcao('pix', 'pix', 'Pix', 'QR code ou copia e cola')}
           ${opcao('cartao', 'cartao', 'Cartão de crédito', `À vista, ${preco(PRECO_POR)}`)}
         </div>
-        <div class="compra-seguro">${icone('lock')}Pagamento processado pelo Mercado Pago</div>`;
+        <div class="compra-seguro">${icone('lock')}Pix pelo Mercado Pago · Cartão pelo Stripe</div>`;
       rodape(`<button type="button" class="btn btn-outline" data-fechar>Cancelar</button>
               <button type="button" class="btn btn-primary" data-pagar></button>`);
       const botao = modal.foot.querySelector('[data-pagar]');
@@ -369,7 +338,7 @@ window.GS = window.GS || {};
     /* 2. Pix: no celular a pessoa paga no mesmo aparelho, então o "copiar" vem primeiro e o QR fica guardado */
     function mostrarPix(pix) {
       desmontar();
-      pagAtual = { id: pix.id, forma: 'pix' };
+      pagAtual = { id: pix.id, forma: 'pix', funcao: 'pix' };
       titulo('Pague com Pix');
       const qr = `<div class="pix-qr"><img alt="QR code do Pix" src="data:image/png;base64,${pix.qr_base64}"></div>`;
       const esperando = texto => `<div class="pix-esperando"><span class="pix-giro" aria-hidden="true"></span><span><b>Esperando o pagamento</b>${texto}</span></div>`;
@@ -395,11 +364,11 @@ window.GS = window.GS || {};
       if (fechado || !pagAtual) return;
       const atual = pagAtual;
       try {
-        const r = await pedirPagamento({ acao: 'conferir', id: atual.id });
+        const r = await pedirPagamento({ acao: 'conferir', id: atual.id }, MSG_PIX, atual.funcao);
         if (fechado || pagAtual !== atual) return;
         if (r.status === 'aprovado') return mostrarPronto(r, atual.forma);
         if (r.status === 'expirado') {
-          return atual.forma === 'pix' ? mostrarVencido() : mostrarRecusado('O Mercado Pago não aprovou o pagamento.');
+          return atual.forma === 'pix' ? mostrarVencido() : mostrarRecusado('O pagamento não foi concluído.');
         }
       } catch (e) {
         // sem internet por um instante: tenta de novo
@@ -425,12 +394,12 @@ window.GS = window.GS || {};
       modal.foot.querySelector('[data-pagar]').addEventListener('click', e => gerar(e.currentTarget));
     }
 
-    /* 2. cartão: o formulário é do Mercado Pago; o botão de pagar é o nosso, no rodapé */
+    /* 2. cartão: o Checkout embutido do Stripe (com o botão de pagar e a confirmação do banco, se pedir) */
     async function mostrarCartao(botao) {
       const volta = girando(botao, 'Abrindo…');
-      let inicio;
+      let sessao;
       try {
-        [inicio] = await Promise.all([pedirPagamento({ acao: 'cartao-inicio' }, MSG_CARTAO), carregarSdkMP()]);
+        [sessao] = await Promise.all([pedirPagamento({ acao: 'criar', nome }, MSG_CARTAO, 'stripe'), carregarSdkStripe()]);
       } catch (e) {
         volta();
         return GS.toast(e.message, 'erro');
@@ -438,37 +407,29 @@ window.GS = window.GS || {};
       if (fechado) return;
       desmontar();
       pagAtual = null;
-      const valor = preco(Math.round(inicio.valor * 100));
       titulo('Pague com cartão');
       modal.body.innerHTML = `
-        <div class="cartao-valor"><span>GSCASH · 1 ano, à vista</span><b class="num">${valor}</b></div>
+        <div class="cartao-valor"><span>GSCASH · 1 ano, à vista</span><b class="num">${preco(Math.round(sessao.valor * 100))}</b></div>
         <div class="cartao-form" id="compraCartao"></div>
         <div class="cartao-carregando"><span class="pix-giro" aria-hidden="true"></span>Carregando o formulário…</div>
-        <div class="compra-seguro">${icone('lock')}Os dados do cartão vão direto para o Mercado Pago</div>`;
-      rodape(`<button type="button" class="btn btn-outline" data-voltar>Voltar</button>
-              <button type="button" class="btn btn-primary" data-pagar disabled>${icone('lock')}Pagar ${valor}</button>`);
+        <div class="compra-seguro">${icone('lock')}Os dados do cartão vão direto para o Stripe</div>`;
+      rodape('<button type="button" class="btn btn-outline" data-voltar>Voltar</button>', true);
       modal.foot.querySelector('[data-voltar]').addEventListener('click', mostrarResumo);
-      const pagar = modal.foot.querySelector('[data-pagar]');
       const caixa = modal.body.querySelector('#compraCartao');
 
       let montado;
       try {
-        const mp = new window.MercadoPago(inicio.chave_publica, { locale: 'pt-BR' });
-        montado = await mp.bricks().create('cardPayment', 'compraCartao', {
-          initialization: { amount: inicio.valor, payer: { email } },
-          customization: {
-            visual: { hidePaymentButton: true, hideFormTitle: true, style: estiloCartao() },
-            paymentMethods: { minInstallments: 1, maxInstallments: 1, types: { excluded: ['debit_card'] } },
-          },
-          callbacks: {
-            onReady: () => {
-              modal.body.querySelector('.cartao-carregando')?.remove();
-              pagar.disabled = false;
-            },
-            onSubmit: () => Promise.resolve(),  // não é usado: quem paga é o botão do rodapé
-            onError: erro => console.error('Formulário do cartão (Mercado Pago)', erro),
+        const stripe = window.Stripe(sessao.chave_publica, { locale: 'pt-BR' });
+        montado = await stripe.initEmbeddedCheckout({
+          clientSecret: sessao.client_secret,
+          // pagou: quem libera a licença é o servidor; aqui só confere e mostra o resultado
+          onComplete: () => {
+            if (fechado) return;
+            pagAtual = { id: sessao.id, forma: 'cartao', funcao: 'stripe' };
+            vigiar();
           },
         });
+        montado.mount(caixa);
       } catch (e) {
         console.error('Não foi possível montar o formulário do cartão', e);
         if (fechado || !caixa.isConnected) return;
@@ -477,83 +438,11 @@ window.GS = window.GS || {};
       }
       // a pessoa voltou ou fechou enquanto o formulário carregava
       if (fechado || !caixa.isConnected) {
-        try { montado.unmount(); } catch (e) { /* já saiu */ }
+        try { montado.destroy(); } catch (e) { /* já saiu */ }
         return;
       }
-      brick = montado;
-      pagar.addEventListener('click', () => pagarCartao(pagar));
-    }
-
-    async function pagarCartao(botao) {
-      if (!brick) return;
-      let dados = null;
-      try {
-        dados = await brick.getFormData();
-      } catch (e) {
-        console.warn('Formulário do cartão incompleto', e);
-      }
-      if (!dados || !dados.token) return;  // o próprio formulário aponta o que falta preencher
-      const voltar = modal.foot.querySelector('[data-voltar]');
-      voltar.disabled = true;
-      const volta = girando(botao, 'Processando…');
-      try {
-        const r = await pedirPagamento({
-          acao: 'cartao', nome,
-          token: dados.token, payment_method_id: dados.payment_method_id, issuer_id: dados.issuer_id, payer: dados.payer,
-          device_id: typeof window.MP_DEVICE_SESSION_ID === 'string' ? window.MP_DEVICE_SESSION_ID : undefined,
-        }, MSG_CARTAO);
-        if (fechado) return;
-        if (r.status === 'aprovado') return mostrarPronto(r, 'cartao');
-        if (r.status === 'analise') return mostrarAnalise(r.id);
-        if (r.status === 'desafio') return mostrarDesafio(r);
-        return mostrarRecusado(r.motivo);
-      } catch (e) {
-        volta();
-        voltar.disabled = false;
-        GS.toast(e.message, 'erro');
-      }
-    }
-
-    // 3DS: o banco do cartão pede uma confirmação (senha ou app do banco) numa página dele, aqui dentro.
-    // O resultado chega pelo mesmo vigiar() do Pix: o servidor pergunta ao Mercado Pago.
-    function mostrarDesafio(d) {
-      desmontar();
-      pagAtual = { id: d.id, forma: 'cartao' };
-      titulo('Confirme no seu banco');
-      modal.body.innerHTML = `
-        <div class="desafio-3ds">
-          <iframe name="desafio3ds" title="Confirmação do banco" class="desafio-quadro"></iframe>
-          <form method="POST" target="desafio3ds" id="desafio3dsForm"></form>
-        </div>
-        <div class="compra-seguro">${icone('lock')}A confirmação é feita no site do seu banco</div>`;
-      const form = modal.body.querySelector('#desafio3dsForm');
-      form.action = d.url;
-      const campo = document.createElement('input');
-      campo.type = 'hidden';
-      campo.name = 'creq';
-      campo.value = d.creq;
-      form.appendChild(campo);
-      form.submit();
-      rodape('<button type="button" class="btn btn-outline" data-fechar>Cancelar</button>', true);
-      clearTimeout(espera);
-      espera = setTimeout(vigiar, 4000);
-    }
-
-    // às vezes o Mercado Pago confere o pagamento antes de aprovar: a licença ativa sozinha depois
-    function mostrarAnalise(id) {
-      desmontar();
-      pagAtual = { id, forma: 'cartao' };
-      titulo('Pagamento em análise');
-      modal.body.innerHTML = `
-        <div class="ativ-ok cartao-analise">
-          <span class="ic">${icone('clock')}</span>
-          <h3 class="ativ-titulo">Quase lá</h3>
-          <p>O Mercado Pago está conferindo o pagamento. Costuma levar poucos minutos.</p>
-          <p class="pix-validade">A licença ativa sozinha quando ele aprovar. Pode fechar esta janela.</p>
-        </div>`;
-      rodape('<button type="button" class="btn btn-outline" data-fechar>Fechar</button>', true);
-      clearTimeout(espera);
-      espera = setTimeout(vigiar, 4000);
+      checkout = montado;
+      modal.body.querySelector('.cartao-carregando')?.remove();
     }
 
     function mostrarRecusado(motivo) {
@@ -563,12 +452,12 @@ window.GS = window.GS || {};
       modal.body.innerHTML = `
         <div class="ativ-ok cartao-recusado">
           <span class="ic">${icone('alert')}</span>
-          <h3 class="ativ-titulo">O cartão foi recusado</h3>
-          <p>${esc(motivo || 'O banco do cartão não autorizou a compra.')} Nada foi cobrado.</p>
-          <p class="pix-validade">Tente outro cartão ou pague com Pix.</p>
+          <h3 class="ativ-titulo">O pagamento não foi concluído</h3>
+          <p>${esc(motivo || 'O pagamento no cartão não foi concluído.')} Nada foi cobrado.</p>
+          <p class="pix-validade">Tente de novo ou pague com Pix.</p>
         </div>`;
       rodape(`<button type="button" class="btn btn-outline" data-pix>${icone('pix')}Pagar com Pix</button>
-              <button type="button" class="btn btn-primary" data-cartao>Tentar outro cartão</button>`);
+              <button type="button" class="btn btn-primary" data-cartao>Tentar de novo</button>`);
       modal.foot.querySelector('[data-pix]').addEventListener('click', e => gerar(e.currentTarget));
       const outro = modal.foot.querySelector('[data-cartao]');
       outro.addEventListener('click', () => mostrarCartao(outro));

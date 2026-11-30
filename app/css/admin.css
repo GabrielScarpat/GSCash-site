@@ -173,7 +173,7 @@ body.admin { padding: 0 0 48px; }
    Painel com métricas (js/admin.js, função painel_admin_metricas)
    ========================================================= */
 body.admin {
-  --c-novo: #4A90C8; --c-voltou: #3E7FB0; --c-pix: #1D3A5E; --c-apple: #7DB5E0; --c-google: #E9A21B;
+  --c-novo: #4A90C8; --c-voltou: #3E7FB0; --c-pix: #1D3A5E; --c-apple: #7DB5E0; --c-google: #E9A21B; --c-cartao: #4E9C86;
   --ok: #2E9E74; --ruim: #9E2B3B; --ambar: #E9A21B; --ambar-soft: #FBF1DC;
 }
 .adm-sec { margin: 10px 0 -6px; color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
