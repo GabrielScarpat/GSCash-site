@@ -16,8 +16,7 @@ window.GS = window.GS || {};
 (function () {
   const { icone, esc } = GS;
 
-  // preço anual em promoção (centavos)
-  const PRECO_DE = 7000;
+  // preço anual (centavos): R$ 50 é o preço oficial desde 1/12/2026 (antes era "de R$ 70 por R$ 50")
   const PRECO_POR = 5000;
   const fmtPreco = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
   const preco = centavos => fmtPreco.format(centavos / 100);  // não usa GS.moeda: o preço aparece mesmo com valores ocultos
@@ -319,8 +318,8 @@ window.GS = window.GS || {};
       titulo('Comprar licença');
       modal.body.innerHTML = `
         <div class="compra-plano">
-          <div class="topo"><b>GSCASH · 1 ano</b><span class="promo-txt">Promoção</span></div>
-          <span class="preco num"><s>${preco(PRECO_DE)}</s>${preco(PRECO_POR)}<small>por ano</small></span>
+          <div class="topo"><b>GSCASH · 1 ano</b></div>
+          <span class="preco num">${preco(PRECO_POR)}<small>por ano</small></span>
           <ul>
             <li>${icone('check')}Todos os recursos, sem limite de lançamentos</li>
             <li>${icone('check')}Vale no navegador e no programa para Windows</li>
@@ -629,9 +628,9 @@ window.GS = window.GS || {};
       <p>Cole abaixo a chave de licença que você recebeu. Ela fica ligada à sua conta e vale no computador e no navegador.</p>
       <div data-slot="campo"></div>
       <div class="comprar">
-        <div class="comprar-topo"><b>Ainda não tem uma chave?</b><span class="promo-txt">Promoção</span></div>
+        <div class="comprar-topo"><b>Ainda não tem uma chave?</b></div>
         <div class="comprar-linha">
-          <span class="preco num"><s>${preco(PRECO_DE)}</s>${preco(PRECO_POR)}<small>por ano</small></span>
+          <span class="preco num">${preco(PRECO_POR)}<small>por ano</small></span>
           <button type="button" class="btn btn-outline" data-comprar>Quero comprar</button>
         </div>
         <p>Pague por Pix ou cartão aqui mesmo: a licença ativa na hora.</p>
