@@ -81,7 +81,7 @@
      Celular: a lista é a tela; tocar numa linha abre a tela dela (o "voltar" do aparelho volta à lista).
      Computador: a lista fica à esquerda e a tela escolhida à direita (começa na Moeda). */
 
-  const TELAS = ['moeda', 'indique', 'ajuda'];
+  const TELAS = ['nome', 'moeda', 'indique', 'ajuda'];
   const noCelular = () => matchMedia('(max-width: 760px)').matches;
 
   function mostrarTela() {
@@ -129,8 +129,9 @@
   async function desenharPerfil() {
     if (!await garantirUsuario() || !GS.dadosDaConta) return;
     const { email, inicial } = GS.dadosDaConta(GS.usuario);
-    const meta = GS.usuario.user_metadata || {};
-    const nome = meta.full_name || meta.name || '';
+    const nome = GS.apelidoDe(GS.usuario);
+    $('apelidoAtual').textContent = nome;
+    if (document.activeElement !== $('apelidoCampo')) $('apelidoCampo').value = nome;
     if (GS.licenca) await GS.licenca.pronta;
     const sit = GS.licenca && GS.licenca.situacao && GS.licenca.situacao();
     $('perfil').hidden = false;
@@ -143,6 +144,36 @@
   }
 
   $('perfil').addEventListener('click', () => GS.licenca && GS.licenca.abrirJanela());
+
+  /* ---------- Como prefere ser chamado ---------- */
+
+  function avisarApelido(texto, erro) {
+    const a = $('apelidoAviso');
+    a.textContent = texto || '';
+    a.hidden = !texto;
+    a.classList.toggle('erro', !!erro);
+  }
+  $('apelidoCampo').addEventListener('input', () => avisarApelido(''));
+  $('formApelido').addEventListener('submit', async e => {
+    e.preventDefault();
+    const apelido = $('apelidoCampo').value.trim().replace(/\s+/g, ' ');
+    if (!apelido) { avisarApelido('Diga como quer ser chamado.', true); return $('apelidoCampo').focus(); }
+    const b = $('salvarApelido');
+    b.disabled = true;
+    try {
+      await GS.auth.salvarPerfil({ apelido });
+      await GS.contas.registrarAtual().catch(() => {});
+      await desenharPerfil();
+      // o "Olá" do topo (celular) acompanha na hora
+      const ola = document.querySelector('.ola b');
+      if (ola) ola.textContent = apelido.split(' ')[0];
+      avisarApelido('Pronto. Agora o GSCASH chama você de ' + apelido + '.');
+    } catch (err) {
+      avisarApelido(err.message, true);
+    } finally {
+      b.disabled = false;
+    }
+  });
 
   /* ---------- Indique e ganhe ----------
      5 amigos criam conta pelo link e registram o primeiro gasto: 6 meses de licença, uma vez.

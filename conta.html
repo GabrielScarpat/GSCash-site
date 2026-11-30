@@ -3,127 +3,181 @@
 <head>
 <meta charset="UTF-8">
 <script>/* endereço sem ".html" na barra (o GitHub Pages abre os dois) */ if (location.hostname === 'gscash.com.br' && /\.html$/.test(location.pathname)) history.replaceState(null, '', location.pathname.replace(/(index)?\.html$/, '') + location.search + location.hash);</script>
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>GSCASH</title>
 <meta name="robots" content="noindex">
+<meta name="theme-color" content="#1D3A5E">
 <script>
   // página dos links dos e-mails (confirmar conta, trocar senha, link vencido): a inicial
   // (index.html) manda para cá quem chega com esses dados no endereço. Sem eles, vai para o app.
   if (!/(access_token|error|type|code|token_hash)=/.test(location.hash + location.search)) location.replace('app/');
 </script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="app/css/fonts.css?v=c5a231a">
 <style>
-  :root { --bg:#F3EFE4; --surface:#FDFCF8; --surface-2:#F6F3EB; --border:#ECE7DA; --border-strong:#DDD7C7;
-    --text:#1B1B19; --text-2:#4A4740; --muted:#7A766B; --primary:#1D3A5E; --primary-hover:#16304F; --primary-soft:#E3EAF2;
-    --danger:#C2392B; --danger-soft:#EAD3C9; --success:#2E7D32; }
-  *,*::before,*::after { box-sizing: border-box; }
-  body { margin:0; min-height:100vh; display:grid; place-items:center; padding:24px; background:var(--bg); color:var(--text);
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size:15px; line-height:1.5; }
-  .caixa { width:100%; max-width:420px; }
-  .marca { display:flex; align-items:center; justify-content:center; gap:10px; margin-bottom:28px; color:var(--primary);
-    font-size:22px; font-weight:700; letter-spacing:.04em; }
-  .marca svg { width:34px; height:34px; }
-  .cartao { background:var(--surface); border:1px solid var(--border); border-radius:22px; padding:28px;
-    box-shadow:0 24px 60px rgba(28,26,20,.22); text-align:center; }
-  .icone { width:52px; height:52px; border-radius:50%; display:grid; place-items:center; margin:0 auto 16px;
-    background:var(--primary-soft); color:var(--primary); font-size:26px; font-weight:700; }
-  .icone svg { width:26px; height:26px; }
-  .icone.ok { background:#E3F0E4; color:var(--success); }
-  .icone.erro { background:var(--danger-soft); color:var(--danger); }
-  h1 { margin:0 0 8px; font-size:20px; }
-  p { margin:0; color:var(--muted); }
-  form { text-align:left; margin-top:20px; }
-  label { display:block; font-size:13px; font-weight:500; color:var(--text-2); margin:14px 0 6px; }
-  input { width:100%; padding:11px 13px; outline:none; font:inherit; color:inherit; background:var(--surface-2);
-    border:1px solid var(--border-strong); border-radius:10px; }
-  input:focus { border-color:var(--primary); box-shadow:0 0 0 3px var(--primary-soft); }
-  button { width:100%; margin-top:20px; padding:12px; border:0; border-radius:10px; background:var(--primary);
-    color:#fff; font:inherit; font-weight:600; cursor:pointer; }
-  button:hover { background:var(--primary-hover); }
-  button:disabled { opacity:.6; cursor:default; }
-  .aviso { margin-top:14px; padding:10px 12px; font-size:13.5px; border-radius:10px; background:var(--danger-soft); color:var(--danger); text-align:left; }
+  /* Visual da tela de entrar do app (aprovado no Figma em 30/11/2026, página "Nova senha (site)"):
+     fundo azul escuro com degradê, brilho azul e a logo gigante quase da cor do fundo.
+     Celular primeiro; no computador (761 px+) o conteúdo vai num cartão de vidro. */
+  :root { --navy:#0E1B2C; --azul:#1D3A5E; --azul-claro:#4D80CC; --creme:#FDFCF8; --link:#A9C4EE; --erro:#F59A8C; --ok:#8CDB9E;
+    --vidro:rgba(255,255,255,.06); --vidro-borda:rgba(255,255,255,.22); }
+  *,*::before,*::after { box-sizing:border-box; }
   [hidden] { display:none !important; }
+  body { margin:0; min-height:100vh; min-height:100dvh; background:var(--navy); color:#fff;
+    font-family:"Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size:16px; line-height:1.45; -webkit-font-smoothing:antialiased; }
+  button, input { font:inherit; color:inherit; }
+  button { cursor:pointer; background:none; border:0; padding:0; }
+
+  .fundo { position:fixed; inset:0; z-index:0; overflow:hidden; pointer-events:none;
+    background:radial-gradient(520px 420px at 85% 0%, rgba(77,128,204,.35), transparent 70%), linear-gradient(180deg, var(--azul) 0, var(--navy) 900px); }
+  .fundo svg { position:absolute; width:620px; height:620px; left:-300px; top:90px; fill:#fff; opacity:.065;
+    -webkit-mask-image:linear-gradient(180deg, #000 0, #000 38%, transparent 78%); mask-image:linear-gradient(180deg, #000 0, #000 38%, transparent 78%); }
+  .topo { display:none; }
+
+  .caixa { position:relative; z-index:1; display:flex; flex-direction:column; min-height:100vh; min-height:100dvh;
+    padding:calc(20px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom)); }
+  .cartao { width:100%; max-width:420px; margin:0 auto; }
+  .marca { display:flex; align-items:center; justify-content:center; gap:10px; margin:16px 0 32px; font-size:20px; font-weight:700; letter-spacing:.04em; }
+  .marca svg { width:30px; height:30px; fill:#fff; }
+
+  /* avisos (senha alterada, link vencido, e-mail confirmado): ícone, título e botão sempre na mesma altura */
+  section.aviso-tela { padding-top:150px; text-align:center; }
+  .icone { display:grid; place-items:center; width:60px; height:60px; margin:0 auto 20px; border-radius:16px; background:rgba(77,128,204,.22); color:var(--link); }
+  .icone svg { width:30px; height:30px; }
+  .icone.ok { background:rgba(140,219,158,.18); color:var(--ok); }
+  .icone.erro { background:rgba(245,154,140,.16); color:var(--erro); }
+  h1 { margin:0; font-size:28px; line-height:1.15; letter-spacing:-.02em; text-align:center; text-wrap:balance; }
+  .sub { margin:10px 0 0; color:rgba(255,255,255,.75); text-align:center; text-wrap:balance; }
+  .aviso-tela .sub { min-height:2.9em; }
+  .dica { margin:16px 0 0; font-size:13.5px; line-height:1.45; color:rgba(255,255,255,.6); text-align:center; text-wrap:balance; }
+
+  form { margin-top:28px; }
+  .campo + .campo { margin-top:18px; }
+  label { display:block; margin-bottom:7px; font-size:14px; font-weight:500; color:rgba(255,255,255,.75); }
+  input { width:100%; height:52px; padding:0 16px; outline:none; background:var(--vidro); border:1px solid var(--vidro-borda); border-radius:14px; font-size:16px; }
+  input::placeholder { color:rgba(255,255,255,.45); }
+  input:focus { border-color:var(--azul-claro); box-shadow:0 0 0 3px rgba(77,128,204,.35); }
+  input[aria-invalid="true"] { border:1.5px solid var(--erro); }
+  input:-webkit-autofill { -webkit-text-fill-color:#fff; -webkit-box-shadow:0 0 0 40px #22324A inset; caret-color:#fff; }
   .senha-caixa { position:relative; }
-  .senha-caixa input { padding-right:46px; }
-  .senha-caixa input::-ms-reveal { display:none; }
-  .mostrar { position:absolute; right:6px; top:50%; transform:translateY(-50%); width:34px; height:34px; margin:0; padding:0; display:grid; place-items:center; background:none; color:var(--muted); border-radius:8px; }
-  .mostrar:hover { background:var(--border); color:var(--text); }
-  .mostrar svg { width:18px; height:18px; }
-  .regra { display:flex; align-items:center; gap:6px; margin:7px 0 0; font-size:13px; color:var(--muted); }
-  .regra svg { width:15px; height:15px; }
-  .regra.ok { color:var(--success); }
-  .botao { display:flex; align-items:center; justify-content:center; gap:8px; margin-top:22px; padding:12px; border-radius:10px;
-    background:var(--primary); color:#fff; font-weight:600; text-decoration:none; }
-  .botao:hover { background:var(--primary-hover); }
-  .botao svg { width:18px; height:18px; }
-  .dica { margin-top:12px; font-size:13px; }
-  .dica-campo { margin-top:6px; font-size:13px; }
+  .senha-caixa input { padding-right:50px; }
+  .senha-caixa input::-ms-reveal, .senha-caixa input::-ms-clear { display:none; }
+  .mostrar { position:absolute; right:8px; top:50%; transform:translateY(-50%); width:36px; height:36px; display:grid; place-items:center; border-radius:10px; color:rgba(255,255,255,.6); }
+  .mostrar:hover { color:#fff; background:rgba(255,255,255,.08); }
+  .mostrar svg { width:20px; height:20px; }
+  .mostrar:focus-visible { outline:2px solid var(--link); outline-offset:2px; }
+
+  .regras { display:grid; grid-template-columns:1fr 1fr; gap:6px 8px; margin:9px 0 0; padding:0; list-style:none; }
+  .regras li { display:flex; align-items:center; gap:6px; font-size:13px; font-weight:500; color:rgba(255,255,255,.55); line-height:1.3; }
+  .regras li::before { content:""; flex:none; width:13px; height:13px; border:1.8px solid rgba(255,255,255,.45); border-radius:99px; }
+  .regras li.ok { color:var(--ok); }
+  .regras li.ok::before { width:15px; height:15px; border:0; background:currentColor;
+    -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center/contain no-repeat;
+            mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center/contain no-repeat; }
+  .regras.cobrar li:not(.ok) { color:var(--erro); }
+  .regras.cobrar li:not(.ok)::before { border-color:var(--erro); }
+  .campo-erro, .campo-dica { margin:8px 0 0; font-size:13.5px; line-height:1.35; }
+  .campo-erro { color:var(--erro); font-weight:500; }
+  .campo-dica { color:rgba(255,255,255,.55); font-size:13px; }
+
+  .aviso { margin:16px 0 0; padding:11px 14px; border-radius:12px; font-size:14px; line-height:1.4; background:rgba(245,154,140,.14); color:var(--erro); }
+  .principal { width:100%; height:52px; margin-top:24px; display:flex; align-items:center; justify-content:center; gap:10px;
+    border-radius:14px; background:var(--creme); color:var(--navy); font-size:16px; font-weight:600; text-decoration:none; transition:transform .15s ease, background .15s ease; }
+  .principal:hover { background:#fff; }
+  .principal:active { transform:scale(.98); }
+  .principal:disabled { cursor:default; }
+  .aviso-tela .principal { margin-top:28px; }
+  .roda { width:18px; height:18px; flex:none; border-radius:99px; border:2.4px solid rgba(14,27,44,.3); border-top-color:var(--navy); animation:gira .8s linear infinite; }
+  @keyframes gira { to { transform:rotate(360deg); } }
+
+  @media (min-width: 761px) {
+    .fundo { background:radial-gradient(760px 600px at 82% -10%, rgba(77,128,204,.32), transparent 70%), linear-gradient(180deg, var(--azul) 0, var(--navy) 1000px); }
+    .fundo svg { width:1150px; height:1150px; left:-470px; top:20px; opacity:.045; }
+    .topo { position:relative; z-index:2; display:flex; align-items:center; gap:10px; max-width:1120px; height:64px; margin:0 auto; padding:0 20px;
+      font-size:18px; font-weight:700; letter-spacing:.04em; }
+    .topo svg { width:28px; height:28px; fill:#fff; }
+    .caixa { min-height:calc(100vh - 64px); justify-content:center; padding:24px 24px 48px; }
+    .cartao { max-width:440px; padding:40px; border:1px solid rgba(255,255,255,.12); border-radius:22px; background:var(--vidro);
+      -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); box-shadow:0 30px 70px rgba(0,0,0,.3); }
+    .cartao .marca { display:none; }
+    section.aviso-tela { padding-top:0; }
+  }
+  @media (prefers-reduced-motion: reduce) { .roda { animation-duration:2s; } .principal { transition:none; } }
 </style>
 </head>
 <body>
-<div class="caixa">
-  <div class="marca">
-    <svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M30 117A86 86 0 0 1 202 117Z"/><path d="M54 135H226A86 86 0 0 1 54 135Z"/></svg>
-    GSCASH
-  </div>
+<div class="fundo" aria-hidden="true"><svg viewBox="0 0 256 256"><path d="M30 117A86 86 0 0 1 202 117Z"/><path d="M54 135H226A86 86 0 0 1 54 135Z"/></svg></div>
+<header class="topo"><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M30 117A86 86 0 0 1 202 117Z"/><path d="M54 135H226A86 86 0 0 1 54 135Z"/></svg>GSCASH</header>
 
+<main class="caixa">
   <div class="cartao">
-    <section id="confirmado" hidden>
-      <div class="icone ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></div>
-      <h1>E-mail confirmado!</h1>
-      <p>Sua conta está pronta. Entre com seu e-mail e senha para começar.</p>
-      <a class="botao" href="app/entrar">Abrir o GSCASH<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
-      <p class="dica">Usa o app do iPhone ou o programa para Windows? Entre por eles com o mesmo e-mail e senha.</p>
+    <div class="marca"><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M30 117A86 86 0 0 1 202 117Z"/><path d="M54 135H226A86 86 0 0 1 54 135Z"/></svg>GSCASH</div>
+
+    <section id="confirmado" class="aviso-tela" hidden>
+      <div class="icone ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg></div>
+      <h1>E-mail confirmado</h1>
+      <p class="sub">Sua conta está pronta. Entre no GSCASH com seu e-mail para começar.</p>
+      <a class="principal" href="app/entrar">Abrir o GSCASH</a>
+      <p class="dica">Usa o app do iPhone ou o programa para Windows? Entre por eles com o mesmo e-mail.</p>
     </section>
 
     <section id="novaSenha" hidden>
-      <div class="icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><path d="M12 14.5v2"/></svg></div>
+      <div class="icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
       <h1>Escolha a nova senha</h1>
-      <p>Escolha uma senha nova para a sua conta.</p>
+      <p class="sub">A senha nova vale no site, no iPhone e no Windows.</p>
       <form id="formSenha" novalidate>
-        <label for="senha">Nova senha</label>
-        <div class="senha-caixa">
-          <input id="senha" type="password" autocomplete="new-password" required aria-describedby="regra">
-          <button type="button" class="mostrar" id="mostrar" aria-label="Mostrar senha" aria-pressed="false"><svg class="olho-aberto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/></svg><svg class="olho-fechado" hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c4.36 0 8.15 2.63 9.94 6.65a1 1 0 0 1 0 .7 10.6 10.6 0 0 1-1.62 2.6"/><path d="M14.08 14.16a3 3 0 0 1-4.24-4.24"/><path d="M17.48 17.5A10.56 10.56 0 0 1 12 19c-4.36 0-8.15-2.63-9.94-6.65a1 1 0 0 1 0-.7 10.7 10.7 0 0 1 4.46-5.14"/><path d="m2 2 20 20"/></svg></button>
+        <div class="campo">
+          <label for="senha">Nova senha</label>
+          <div class="senha-caixa">
+            <input id="senha" type="password" autocomplete="new-password" required aria-describedby="regra">
+            <button type="button" class="mostrar" data-mostrar aria-label="Mostrar senha" aria-pressed="false"></button>
+          </div>
+          <ul class="regras" id="regra"><li>8 ou mais caracteres</li><li>Uma letra maiúscula</li><li>Uma letra minúscula</li><li>Um número</li></ul>
         </div>
-        <p class="regra" id="regra"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Pelo menos 8 caracteres</p>
-        <label for="senha2">Repita a nova senha</label>
-        <input id="senha2" type="password" autocomplete="new-password" required>
-        <div id="blocoCodigo" hidden>
+        <div class="campo">
+          <label for="senha2">Confirme a nova senha</label>
+          <div class="senha-caixa">
+            <input id="senha2" type="password" autocomplete="new-password" placeholder="Repita a senha" required aria-describedby="erroSenha2">
+            <button type="button" class="mostrar" data-mostrar aria-label="Mostrar senha" aria-pressed="false"></button>
+          </div>
+          <p class="campo-erro" id="erroSenha2" hidden></p>
+        </div>
+        <div class="campo" id="blocoCodigo" hidden>
           <label for="codigo2fa">Código da verificação em duas etapas</label>
           <input id="codigo2fa" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="6 dígitos do app autenticador" spellcheck="false" maxlength="12">
-          <p class="dica-campo">Perdeu o celular? Digite um dos códigos de recuperação.</p>
+          <p class="campo-dica">Perdeu o celular? Digite um dos códigos de recuperação.</p>
         </div>
         <p class="aviso" id="aviso" role="alert" hidden></p>
-        <button type="submit" id="salvar">Salvar nova senha</button>
+        <button type="submit" class="principal" id="salvar">Salvar nova senha</button>
       </form>
     </section>
 
-    <section id="senhaTrocada" hidden>
-      <div class="icone ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></div>
-      <h1>Senha alterada!</h1>
-      <p>Agora é só entrar com a nova senha.</p>
-      <a class="botao" href="app/entrar">Abrir o GSCASH<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+    <section id="senhaTrocada" class="aviso-tela" hidden>
+      <div class="icone ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg></div>
+      <h1>Senha alterada</h1>
+      <p class="sub">Agora é só entrar com a nova senha.</p>
+      <a class="principal" href="app/entrar">Abrir o GSCASH</a>
       <p class="dica">A senha nova vale também no app do iPhone e no programa para Windows.</p>
     </section>
 
-    <section id="expirado" hidden>
-      <div class="icone erro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5"/><path d="M12 16.5h.01"/></svg></div>
-      <h1>Link expirado</h1>
-      <p>Este link já foi usado ou venceu. Volte ao GSCASH e peça um novo.</p>
+    <section id="expirado" class="aviso-tela" hidden>
+      <div class="icone erro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+      <h1>Link vencido</h1>
+      <p class="sub">Este link já foi usado ou passou de 1 hora. Peça um novo em "Esqueci minha senha".</p>
+      <a class="principal" href="app/entrar">Abrir o GSCASH</a>
     </section>
 
-    <section id="conferindo" hidden>
+    <section id="conferindo" class="aviso-tela" hidden>
       <h1>Conferindo o link…</h1>
-      <p>Só um instante.</p>
+      <p class="sub">Só um instante.</p>
     </section>
 
-    <section id="neutro">
+    <section id="neutro" class="aviso-tela">
       <h1>Tudo certo por aqui</h1>
-      <p>Você pode fechar esta página e voltar ao GSCASH.</p>
+      <p class="sub">Você pode fechar esta página e voltar ao GSCASH.</p>
+      <a class="principal" href="app/entrar">Abrir o GSCASH</a>
     </section>
   </div>
-</div>
+</main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js"></script>
 <script>
@@ -193,38 +247,70 @@
 
   const aviso = document.getElementById('aviso');
 
-  // regra da senha sempre à vista (verde quando atende) e o olho que mostra o que foi digitado
+  // regras da senha sempre à vista (cada uma verde quando atende; as mesmas do app e do Supabase)
+  const REGRAS = [s => s.length >= 8, s => /[A-Z]/.test(s), s => /[a-z]/.test(s), s => /[0-9]/.test(s)];
+  const senhaForte = s => REGRAS.every(r => r(s));
   const campoSenha = document.getElementById('senha');
-  campoSenha.addEventListener('input', () => document.getElementById('regra').classList.toggle('ok', campoSenha.value.length >= 8));
-  document.getElementById('mostrar').addEventListener('click', () => {
-    const mostrar = campoSenha.type === 'password';
-    ['senha', 'senha2'].forEach(id => { document.getElementById(id).type = mostrar ? 'text' : 'password'; });
-    const b = document.getElementById('mostrar');
-    b.setAttribute('aria-pressed', String(mostrar));
-    b.setAttribute('aria-label', mostrar ? 'Ocultar senha' : 'Mostrar senha');
-    b.querySelector('.olho-aberto').toggleAttribute('hidden', mostrar);
-    b.querySelector('.olho-fechado').toggleAttribute('hidden', !mostrar);
-    campoSenha.focus();
+  const campoSenha2 = document.getElementById('senha2');
+  const listaRegras = document.getElementById('regra');
+  campoSenha.addEventListener('input', () => {
+    [...listaRegras.children].forEach((li, i) => li.classList.toggle('ok', REGRAS[i](campoSenha.value)));
+    if (senhaForte(campoSenha.value)) listaRegras.classList.remove('cobrar');
   });
+
+  // senhas diferentes: o erro aparece embaixo da confirmação (ao sair do campo ou ao salvar)
+  function erroConfirmacao(texto) {
+    const e = document.getElementById('erroSenha2');
+    e.textContent = texto || '';
+    e.hidden = !texto;
+    campoSenha2.setAttribute('aria-invalid', texto ? 'true' : 'false');
+  }
+  campoSenha2.addEventListener('input', () => erroConfirmacao(''));
+  campoSenha2.addEventListener('blur', () => {
+    if (campoSenha2.value && campoSenha2.value !== campoSenha.value) erroConfirmacao('As senhas não são iguais.');
+  });
+
+  // olhos: os dois mostram ou escondem as duas senhas juntas
+  const OLHO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/></svg>';
+  const OLHO_FECHADO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c4.36 0 8.15 2.63 9.94 6.65a1 1 0 0 1 0 .7 10.6 10.6 0 0 1-1.62 2.6"/><path d="M14.08 14.16a3 3 0 0 1-4.24-4.24"/><path d="M17.48 17.5A10.56 10.56 0 0 1 12 19c-4.36 0-8.15-2.63-9.94-6.65a1 1 0 0 1 0-.7 10.7 10.7 0 0 1 4.46-5.14"/><path d="m2 2 20 20"/></svg>';
+  const olhos = [...document.querySelectorAll('[data-mostrar]')];
+  olhos.forEach(b => {
+    b.innerHTML = OLHO;
+    b.addEventListener('click', () => {
+      const mostrarSenha = campoSenha.type === 'password';
+      [campoSenha, campoSenha2].forEach(c => { c.type = mostrarSenha ? 'text' : 'password'; });
+      olhos.forEach(o => {
+        o.innerHTML = mostrarSenha ? OLHO_FECHADO : OLHO;
+        o.setAttribute('aria-pressed', String(mostrarSenha));
+        o.setAttribute('aria-label', mostrarSenha ? 'Ocultar senha' : 'Mostrar senha');
+      });
+      b.previousElementSibling.focus();
+    });
+  });
+
   const falhar = texto => { aviso.textContent = texto; aviso.hidden = false; };
+  const botao = document.getElementById('salvar');
+  const ocupar = sim => {
+    botao.disabled = sim;
+    botao.innerHTML = sim ? '<span class="roda" aria-hidden="true"></span>Salvando…' : 'Salvar nova senha';
+  };
 
   document.getElementById('formSenha').addEventListener('submit', async e => {
     e.preventDefault();
     aviso.hidden = true;
-    const senha = document.getElementById('senha').value;
-    if (senha.length < 8) return falhar('A senha precisa ter pelo menos 8 caracteres.');
-    if (senha !== document.getElementById('senha2').value) return falhar('As senhas não são iguais.');
+    const senha = campoSenha.value;
+    if (!senhaForte(senha)) { listaRegras.classList.add('cobrar'); return campoSenha.focus(); }
+    if (senha !== campoSenha2.value) { erroConfirmacao('As senhas não são iguais.'); return campoSenha2.focus(); }
 
-    const botao = document.getElementById('salvar');
-    botao.disabled = true;
+    ocupar(true);
     if (!document.getElementById('blocoCodigo').hidden) {
       const problema = await passarDuasEtapas();
-      if (problema) { botao.disabled = false; return falhar(problema); }
+      if (problema) { ocupar(false); return falhar(problema); }
     }
     const { error } = await cliente.auth.updateUser({ password: senha });
-    botao.disabled = false;
+    ocupar(false);
     if (error) {
-      return falhar(error.code === 'weak_password' ? 'Senha fraca. Use pelo menos 8 caracteres.'
+      return falhar(error.code === 'weak_password' ? 'Senha fraca. Use 8 ou mais caracteres, com letra maiúscula, minúscula e número.'
         : error.code === 'same_password' ? 'Escolha uma senha diferente da atual.'
         : error.code === 'insufficient_aal' ? (conferirDuasEtapas(), 'Sua conta tem verificação em duas etapas: digite o código do app autenticador.')
         : 'Não foi possível salvar. Peça um novo link no app e tente de novo.');

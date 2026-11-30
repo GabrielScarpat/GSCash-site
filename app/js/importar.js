@@ -1578,6 +1578,7 @@ window.GS = window.GS || {};
           }
         },
       });
+      if (GS.avaliacao) GS.avaliacao.pedir('importou');
     }
 
     passoArquivo();

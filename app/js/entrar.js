@@ -1,41 +1,104 @@
 /* =========================================================
-   GSCASH — tela de login
-   Modos: entrar · criar (conta) · recuperar (pede o e-mail)
-          · novasenha (depois de clicar no link do e-mail)
+   GSCASH — tela de login (aprovada no Figma em 29/11/2026, "Login novo")
+   Passos: e-mail (Apple e Google em cima) → código de 6 dígitos do e-mail, que serve para
+   entrar e para criar conta → conta nova: "Falta pouco" (nome e senha).
+   Quem prefere a senha toca em "Entrar com senha". Depois de qualquer jeito de entrar,
+   quem ligou a verificação em duas etapas digita o código do app autenticador.
    ========================================================= */
 
 (function () {
   const $ = id => document.getElementById(id);
-  const el = {
-    abas: $('abas'), form: $('formulario'), titulo: $('titulo'), sub: $('subtitulo'),
-    campoEmail: $('campoEmail'), campoSenha: $('campoSenha'), email: $('email'), senha: $('senha'),
-    rotuloSenha: $('rotuloSenha'), esqueci: $('esqueci'), aviso: $('aviso'), enviar: $('enviar'),
-    google: $('google'), blocoGoogle: $('blocoGoogle'), voltar: $('voltar'),
-    voltarEscolha: $('voltarEscolha'), cancelarAdicionar: $('cancelarAdicionar'),
-  };
+  const PASSOS = ['escolha', 'passoEmail', 'passoCodigo', 'passoSenha', 'passoRecuperar', 'passoNovaSenha', 'passoPerfil', 'duasEtapas', 'recuperacao'];
 
-  const TEXTOS = {
-    entrar:    { titulo: 'Bem-vindo de volta', sub: 'Entre para ver suas contas em qualquer aparelho.', botao: 'Entrar', senha: 'Sua senha', auto: 'current-password' },
-    criar:     { titulo: 'Crie sua conta', sub: 'Leva menos de um minuto.', botao: 'Criar conta', senha: 'Crie uma senha', auto: 'new-password' },
-    recuperar: { titulo: 'Recuperar senha', sub: 'Enviaremos um link para você escolher uma nova senha.', botao: 'Enviar link' },
-    novasenha: { titulo: 'Escolha a nova senha', sub: 'Use pelo menos 8 caracteres.', botao: 'Salvar nova senha', senha: 'Nova senha', auto: 'new-password' },
-  };
+  const ICONE_OLHO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/></svg>';
+  const ICONE_OLHO_FECHADO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c4.36 0 8.15 2.63 9.94 6.65a1 1 0 0 1 0 .7 10.6 10.6 0 0 1-1.62 2.6"/><path d="M14.08 14.16a3 3 0 0 1-4.24-4.24"/><path d="M17.48 17.5A10.56 10.56 0 0 1 12 19c-4.36 0-8.15-2.63-9.94-6.65a1 1 0 0 1 0-.7 10.7 10.7 0 0 1 4.46-5.14"/><path d="m2 2 20 20"/></svg>';
+  const ICONE_CARTA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>';
 
-  let modo = 'entrar';
+  /* ---------- ajudas ---------- */
+
+  let temLinkBaixar = false;
+  function mostrarSo(id) {
+    PASSOS.forEach(x => $(x).classList.toggle('hidden', x !== id));
+    // "Baixar para Windows" só na entrada (e-mail ou contas guardadas), não no meio do login
+    $('baixarLinha').hidden = !(temLinkBaixar && (id === 'passoEmail' || id === 'escolha'));
+    window.scrollTo(0, 0);
+  }
+
+  // aviso de um passo (faixa); ok = informação, sem tom de erro
+  function avisar(id, texto, ok) {
+    const a = $(id);
+    a.textContent = texto || '';
+    a.hidden = !texto;
+    a.classList.toggle('ok', !!ok);
+  }
+
+  // erro embaixo de um campo (o que foi digitado continua lá)
+  function erroCampo(input, errId, texto) {
+    const e = $(errId);
+    e.textContent = texto || '';
+    e.hidden = !texto;
+    if (input) input.setAttribute('aria-invalid', texto ? 'true' : 'false');
+  }
+
+  // botão ocupado: rodinha e texto do que está acontecendo (e nada de segundo toque)
+  function ocupar(botao, texto) {
+    botao.dataset.texto = botao.dataset.texto || botao.textContent;
+    botao.disabled = true;
+    botao.classList.add('ocupado');
+    botao.innerHTML = `<span class="roda" aria-hidden="true"></span>${texto}`;
+  }
+  function liberar(botao) {
+    botao.disabled = false;
+    botao.classList.remove('ocupado');
+    if (botao.dataset.texto) botao.textContent = botao.dataset.texto;
+  }
+
+  const emailValido = v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
+  const irParaOApp = () => location.replace('index.html');
+
+  // olhos: mostram ou escondem as senhas do mesmo grupo (senha e confirmação juntas)
+  document.querySelectorAll('[data-mostrar]').forEach(b => {
+    b.innerHTML = ICONE_OLHO;
+    b.addEventListener('click', () => {
+      const ids = b.dataset.mostrar.split(',');
+      const mostrar = $(ids[0]).type === 'password';
+      ids.forEach(id => { $(id).type = mostrar ? 'text' : 'password'; });
+      b.innerHTML = mostrar ? ICONE_OLHO_FECHADO : ICONE_OLHO;
+      b.setAttribute('aria-pressed', String(mostrar));
+      b.setAttribute('aria-label', mostrar ? 'Ocultar senha' : 'Mostrar senha');
+      $(ids[0]).focus();
+    });
+  });
+
+  // regras da senha embaixo do campo: verde quando atendida; "cobrar" pinta as que faltam
+  document.querySelectorAll('.regras').forEach(lista => {
+    const input = $(lista.dataset.senha);
+    lista.innerHTML = GS.regrasSenha.map(r => `<li>${r.texto}</li>`).join('');
+    const pintar = () => {
+      [...lista.children].forEach((li, i) => li.classList.toggle('ok', GS.regrasSenha[i].ok(input.value)));
+      if (GS.senhaForte(input.value)) lista.classList.remove('cobrar');
+    };
+    input.addEventListener('input', pintar);
+    lista.pintar = pintar;
+  });
 
   /* ---------- Indique e ganhe ----------
-     Veio pelo link de um amigo (?ref aqui, ou o site guardou): o código já vem preenchido e travado.
-     Sem link, o campo é opcional (quem baixou pela loja digita). O que estiver no campo fica
-     guardado também para o login com Google/Apple, que não passa pelo formulário. */
+     Veio pelo link de um amigo (?ref aqui, ou o site guardou): o aviso aparece e o código vai sozinho.
+     Sem link, "Tenho um código de indicação" abre o campo (quem baixou pela loja digita). O que estiver
+     no campo fica guardado também para o login com Google/Apple, que não passa pelo formulário. */
   const conviteGuardado = GS.convite.ler();
-  const campoCodigo = $('codigo');
+  const campoIndicacao = $('codigoIndicacao');
   if (conviteGuardado) {
-    campoCodigo.value = conviteGuardado;
-    campoCodigo.readOnly = true;
-    $('codigoOk').classList.remove('hidden');
-    $('codigoOpcional').classList.add('hidden');
+    $('convite').classList.remove('hidden');
+    $('abrirIndicacao').classList.add('hidden');
   }
-  campoCodigo.addEventListener('input', () => GS.convite.guardar(campoCodigo.value));
+  $('abrirIndicacao').addEventListener('click', () => {
+    $('abrirIndicacao').classList.add('hidden');
+    $('campoIndicacao').classList.remove('hidden');
+    campoIndicacao.focus();
+  });
+  campoIndicacao.addEventListener('input', () => GS.convite.guardar(campoIndicacao.value));
+  const conviteAtual = () => GS.convite.limpar(campoIndicacao.value) || conviteGuardado;
 
   /* ---------- Várias contas ----------
      entrar.html?adicionar=1  : chegou pelo menu da conta ("Adicionar outra conta"); a conta em uso continua guardada
@@ -43,102 +106,317 @@
      Sem nada na barra e com contas guardadas: atalhos "Continuar como…". */
   const params = new URLSearchParams(location.search);
   const emOutraConta = params.has('adicionar') || !!params.get('reentrar');
-  // sem "Criar conta" só ao pedir de novo a senha de uma conta guardada; em "Adicionar outra conta"
-  // a outra pode ainda não existir
-  let semAbas = !!params.get('reentrar');
-  let contexto = null;          // { titulo, sub }: textos do modo "entrar" quando ele não é o de sempre
   let temContas = false;
   let temSessao = false;
+  let email = '';   // o e-mail do passo 1, usado no código, na senha e no "esqueci"
 
-  function avisar(texto, ok) {
-    el.aviso.textContent = texto || '';
-    el.aviso.hidden = !texto;
-    el.aviso.classList.toggle('ok', !!ok);
-  }
-
-  function trocarModo(novo) {
-    modo = novo;
-    const t = TEXTOS[novo];
-    const abaAtiva = novo === 'criar' ? 'criar' : 'entrar';
-    const soAbas = novo === 'entrar' || novo === 'criar';
-
-    el.abas.classList.toggle('hidden', !soAbas || semAbas);
-    el.abas.querySelectorAll('button').forEach(b => {
-      const ativa = b.dataset.aba === abaAtiva;
-      b.classList.toggle('ativa', ativa);
-      b.setAttribute('aria-selected', String(ativa));
-    });
-
-    el.titulo.textContent = t.titulo;
-    el.sub.textContent = t.sub;
-    el.enviar.textContent = t.botao;
-    el.campoEmail.classList.toggle('hidden', novo === 'novasenha');
-    el.campoSenha.classList.toggle('hidden', novo === 'recuperar');
-    el.esqueci.classList.toggle('hidden', novo !== 'entrar');
-    el.blocoGoogle.classList.toggle('hidden', !soAbas);
-    $('campoCodigo').classList.toggle('hidden', novo !== 'criar');
-    $('convite').classList.toggle('hidden', novo !== 'criar' || !conviteGuardado);
-    el.voltar.classList.toggle('hidden', soAbas);
-    if (t.senha) {
-      el.senha.placeholder = t.senha;
-      el.senha.autocomplete = t.auto;
-    }
-    if (novo === 'entrar' && contexto) {
-      el.titulo.textContent = contexto.titulo;
-      el.sub.textContent = contexto.sub;
-    }
-    atualizarVoltas();
-    el.rotuloSenha.textContent = novo === 'novasenha' ? 'Nova senha' : 'Senha';
-    // a regra da senha fica sempre à vista quando a pessoa está criando uma
-    $('regraSenha').classList.toggle('hidden', novo !== 'criar' && novo !== 'novasenha');
-    pintarRegra();
-    avisar('');
-  }
-
-  // links de saída do formulário: voltar ao app (quem está entrado e veio adicionar) ou às contas guardadas
+  // links de saída do passo 1: voltar ao app (quem está entrado e veio adicionar) ou às contas guardadas
   function atualizarVoltas() {
-    const noForm = modo === 'entrar' || modo === 'criar';
     const veioDoApp = emOutraConta && temSessao;
-    el.cancelarAdicionar.classList.toggle('hidden', !(noForm && veioDoApp));
-    el.voltarEscolha.classList.toggle('hidden', !(noForm && temContas && !veioDoApp));
+    $('cancelarAdicionar').classList.toggle('hidden', !veioDoApp);
+    $('voltarEscolha').classList.toggle('hidden', !(temContas && !veioDoApp));
   }
 
-  // "Pelo menos 8 caracteres": cinza enquanto falta, verde quando a senha atende
-  function pintarRegra() {
-    $('regraSenha').classList.toggle('ok', el.senha.value.length >= 8);
-  }
-  el.senha.addEventListener('input', pintarRegra);
+  /* ---------- 1 · e-mail ---------- */
 
-  // olho: mostra ou esconde a senha digitada
-  $('mostrarSenha').addEventListener('click', () => {
-    const mostrar = el.senha.type === 'password';
-    el.senha.type = mostrar ? 'text' : 'password';
-    const b = $('mostrarSenha');
-    b.setAttribute('aria-pressed', String(mostrar));
-    b.setAttribute('aria-label', mostrar ? 'Ocultar senha' : 'Mostrar senha');
-    b.querySelector('.icone-olho').classList.toggle('hidden', mostrar);
-    b.querySelector('.icone-olho-fechado').classList.toggle('hidden', !mostrar);
-    el.senha.focus();
+  function mostrarEmail({ limpar = false } = {}) {
+    if (limpar) $('email').value = '';
+    erroCampo($('email'), 'emailErro', '');
+    avisar('avisoEmail', '');
+    atualizarVoltas();
+    mostrarSo('passoEmail');
+  }
+
+  if (params.has('adicionar')) {
+    $('emailTitulo').textContent = 'Adicionar outra conta';
+    $('emailSub').textContent = 'Entre com a outra conta (ou crie uma) para guardá-la neste aparelho.';
+  }
+
+  $('email').addEventListener('input', () => erroCampo($('email'), 'emailErro', ''));
+
+  const ESPERA_SOCIAL = [$('apple'), $('google')];
+  let relogio = null;
+
+  async function enviarCodigo({ reenvio = false } = {}) {
+    const botao = reenvio ? $('reenviarCodigo') : $('enviarCodigo');
+    if (!reenvio) {
+      const v = $('email').value.trim();
+      if (!emailValido(v)) {
+        erroCampo($('email'), 'emailErro', 'E-mail inválido.');
+        return $('email').focus();
+      }
+      email = v;
+      avisar('avisoEmail', '');
+      ocupar(botao, 'Enviando código…');
+      ESPERA_SOCIAL.forEach(b => { b.disabled = true; });
+      $('emailEspera').textContent = `Enviando um código para ${email}`;
+      $('emailEspera').classList.remove('hidden');
+    } else {
+      botao.disabled = true;
+      botao.textContent = 'Reenviando…';
+    }
+    try {
+      await GS.auth.enviarCodigo(email, conviteAtual());
+      mostrarCodigo(60);
+      if (reenvio) avisarCodigo('Pronto, enviamos um código novo. Use o do e-mail mais recente.', true);
+    } catch (err) {
+      // pediu de novo logo depois: o código anterior ainda vale, então segue para digitá-lo
+      if (err.codigo === 'over_email_send_rate_limit' && err.segundos) return mostrarCodigo(err.segundos);
+      if (reenvio) { avisarCodigo(err.message); contarReenvio(0); } else avisar('avisoEmail', err.message);
+    } finally {
+      if (!reenvio) {
+        liberar(botao);
+        ESPERA_SOCIAL.forEach(b => { b.disabled = false; });
+        $('emailEspera').classList.add('hidden');
+      }
+    }
+  }
+  $('formEmail').addEventListener('submit', e => { e.preventDefault(); enviarCodigo(); });
+
+  /* ---------- 2 · código do e-mail ---------- */
+
+  // botão do e-mail da pessoa (Gmail, Outlook, iCloud, Yahoo); outros ficam sem botão
+  const CAIXAS = [
+    [/@(gmail|googlemail)\.com$/i, 'Abrir o Gmail', 'https://mail.google.com/mail/u/0/#search/gscash'],
+    [/@(outlook|hotmail|live|msn)\.[a-z.]+$/i, 'Abrir o Outlook', 'https://outlook.live.com/mail/0/'],
+    [/@(icloud|me|mac)\.com$/i, 'Abrir o iCloud Mail', 'https://www.icloud.com/mail'],
+    [/@yahoo\.[a-z.]+$/i, 'Abrir o Yahoo Mail', 'https://mail.yahoo.com/'],
+  ];
+
+  let campoEmailCodigo = null;
+  let conferindoEmail = false;
+
+  function avisarCodigo(texto, ok) {
+    const e = $('codigoErro');
+    e.textContent = texto || '';
+    e.hidden = !texto;
+    e.classList.toggle('ok', !!ok);
+    e.style.color = ok ? 'rgba(255,255,255,.75)' : '';
+  }
+
+  function contarReenvio(segundos) {
+    clearInterval(relogio);
+    const b = $('reenviarCodigo');
+    let falta = Math.max(0, Math.round(segundos));
+    const pintar = () => {
+      b.disabled = falta > 0;
+      if (falta > 0) b.innerHTML = `Reenviar código em <b>${Math.floor(falta / 60)}:${String(falta % 60).padStart(2, '0')}</b>`;
+      else b.textContent = 'Reenviar código';
+    };
+    pintar();
+    relogio = setInterval(() => {
+      falta--;
+      pintar();
+      if (falta <= 0) clearInterval(relogio);
+    }, 1000);
+  }
+
+  function mostrarCodigo(segundos) {
+    const p = $('codigoTexto');
+    const b = document.createElement('b');
+    b.textContent = email;
+    p.textContent = 'Enviamos um código de 6 dígitos para ';
+    p.append(b, '.');
+    const caixa = CAIXAS.find(([re]) => re.test(email));
+    const abrir = $('abrirEmail');
+    abrir.classList.toggle('hidden', !caixa);
+    if (caixa) { abrir.innerHTML = `${ICONE_CARTA}${caixa[1]}`; abrir.href = caixa[2]; }
+    if (!campoEmailCodigo) {
+      campoEmailCodigo = GS.duasEtapas.campoCodigo({ aoCompletar: conferirCodigoEmail, rotulo: 'Código de 6 dígitos do e-mail' });
+      $('codigoCampo').replaceWith(campoEmailCodigo.el);
+    }
+    campoEmailCodigo.limpar();
+    avisarCodigo('');
+    contarReenvio(segundos);
+    mostrarSo('passoCodigo');
+    setTimeout(() => campoEmailCodigo.focar(), 50);
+  }
+
+  async function conferirCodigoEmail(codigo) {
+    if (conferindoEmail) return;
+    conferindoEmail = true;
+    avisarCodigo('');
+    campoEmailCodigo.travar(true);
+    try {
+      await GS.auth.conferirCodigo(email, codigo);
+      clearInterval(relogio);
+      await seguir();
+    } catch (err) {
+      avisarCodigo(err.message);
+      campoEmailCodigo.erro();
+    } finally {
+      conferindoEmail = false;
+    }
+  }
+
+  $('reenviarCodigo').addEventListener('click', () => enviarCodigo({ reenvio: true }));
+  $('codigoVoltar').addEventListener('click', () => { clearInterval(relogio); mostrarEmail(); });
+  $('outroEmail').addEventListener('click', () => { clearInterval(relogio); mostrarEmail({ limpar: true }); $('email').focus(); });
+  $('comSenha').addEventListener('click', () => { clearInterval(relogio); mostrarSenha(); });
+
+  /* ---------- 3 · senha ---------- */
+
+  let reentrando = false;   // ?reentrar: a sessão guardada de uma conta venceu e ela pede a senha de novo
+
+  function mostrarSenha() {
+    $('senhaEmail').textContent = email;
+    $('senhaEmailCampo').value = email;   // para o gerenciador de senhas saber de qual conta é
+    $('senha').value = '';
+    avisar('avisoSenha', '');
+    $('senhaTitulo').textContent = reentrando ? 'Digite a senha da conta' : 'Digite sua senha';
+    $('senhaContexto').classList.toggle('hidden', !reentrando);
+    if (reentrando) $('senhaContexto').textContent = 'Precisamos da senha de novo (ela pode ter sido trocada em outro aparelho).';
+    mostrarSo('passoSenha');
+    setTimeout(() => $('senha').focus(), 50);
+  }
+
+  // volta de onde veio: das contas guardadas (se veio delas) ou do passo do e-mail
+  function voltarDaSenha() {
+    if (reentrando && temContas) { reentrando = false; return mostrarEscolha(); }
+    reentrando = false;
+    mostrarEmail();
+  }
+  $('senhaVoltar').addEventListener('click', voltarDaSenha);
+  $('trocarEmail').addEventListener('click', () => { reentrando = false; mostrarEmail(); $('email').focus(); });
+  $('comCodigo').addEventListener('click', () => { $('email').value = email; enviarCodigoDireto(); });
+
+  // "Entrar com código por e-mail" a partir da senha ou do "esqueci": manda o código para o mesmo e-mail
+  async function enviarCodigoDireto() {
+    $('email').value = email;
+    mostrarEmail();
+    await enviarCodigo();
+  }
+
+  $('formSenha').addEventListener('submit', async e => {
+    e.preventDefault();
+    if (!$('senha').value) { avisar('avisoSenha', 'Digite a senha.'); return $('senha').focus(); }
+    avisar('avisoSenha', '');
+    const b = $('entrarSenha');
+    ocupar(b, 'Entrando…');
+    try {
+      await GS.auth.entrar(email, $('senha').value);
+      await seguir();
+    } catch (err) {
+      // conta antiga que nunca confirmou o e-mail: o código confirma e já entra
+      if (err.codigo === 'email_not_confirmed') { liberar(b); return enviarCodigoDireto(); }
+      avisar('avisoSenha', err.message);
+    } finally {
+      liberar(b);
+    }
   });
 
-  function validar() {
-    const email = el.email.value.trim();
-    if (modo !== 'novasenha' && !/^\S+@\S+\.\S+$/.test(email)) return 'Informe um e-mail válido.';
-    if (modo !== 'recuperar' && !el.senha.value) return 'Informe a senha.';
-    if ((modo === 'criar' || modo === 'novasenha') && el.senha.value.length < 8) return 'A senha precisa ter pelo menos 8 caracteres.';
-    return null;
+  $('esqueci').addEventListener('click', () => {
+    const p = $('recuperarTexto');
+    const b = document.createElement('b');
+    b.textContent = email;
+    p.textContent = 'Enviaremos um link para ';
+    p.append(b, ' escolher uma nova senha.');
+    avisar('avisoRecuperar', '');
+    $('enviarLink').disabled = false;
+    mostrarSo('passoRecuperar');
+  });
+  $('recuperarVoltar').addEventListener('click', mostrarSenha);
+  $('recuperarCodigo').addEventListener('click', enviarCodigoDireto);
+  $('enviarLink').addEventListener('click', async () => {
+    const b = $('enviarLink');
+    ocupar(b, 'Enviando…');
+    try {
+      await GS.auth.recuperarSenha(email);
+      liberar(b);
+      b.disabled = true;
+      avisar('avisoRecuperar', 'Se esse e-mail tiver conta, o link já está a caminho. Confira também Spam e Promoções.', true);
+    } catch (err) {
+      liberar(b);
+      avisar('avisoRecuperar', err.message);
+    }
+  });
+
+  /* ---------- nova senha (link antigo de recuperação aberto aqui) ---------- */
+
+  $('formNovaSenha').addEventListener('submit', async e => {
+    e.preventDefault();
+    const s1 = $('novaSenha').value;
+    const s2 = $('novaSenha2').value;
+    erroCampo($('novaSenha2'), 'novaErro', '');
+    avisar('avisoNova', '');
+    if (!GS.senhaForte(s1)) { $('regrasNova').classList.add('cobrar'); return $('novaSenha').focus(); }
+    if (s1 !== s2) { erroCampo($('novaSenha2'), 'novaErro', 'As senhas não são iguais.'); return $('novaSenha2').focus(); }
+    const b = $('salvarNova');
+    ocupar(b, 'Salvando…');
+    try {
+      await GS.auth.definirSenha(s1);
+      irParaOApp();
+    } catch (err) {
+      liberar(b);
+      avisar('avisoNova', err.message);
+    }
+  });
+
+  /* ---------- conta nova: "Falta pouco" ---------- */
+
+  let faltaAgora = null;   // 'senha' (entrou pelo código) ou 'nome' (Google/Apple)
+
+  function mostrarPerfil(usuario, falta) {
+    faltaAgora = falta;
+    const meta = usuario.user_metadata || {};
+    const p = $('perfilTexto');
+    const b = document.createElement('b');
+    b.textContent = usuario.email || '';
+    if (falta === 'senha') {
+      p.textContent = 'Conta criada para ';
+      p.append(b, '. Agora diga como quer ser chamado e crie sua senha.');
+    } else {
+      const provedor = (usuario.app_metadata || {}).provider === 'apple' ? 'com a Apple' : 'com o Google';
+      p.textContent = `Você entrou ${provedor} como `;
+      p.append(b, '. Confira como quer ser chamado.');
+    }
+    // Google/Apple: já vem o primeiro nome que eles mandarem (a Apple às vezes não manda)
+    const primeiro = String(meta.full_name || meta.name || '').trim().split(/\s+/)[0] || '';
+    if (!$('apelido').value) $('apelido').value = primeiro;
+    $('perfilSenhas').classList.toggle('hidden', falta !== 'senha');
+    $('perfilEmailCampo').value = usuario.email || '';
+    $('salvarPerfil').textContent = falta === 'senha' ? 'Concluir cadastro' : 'Continuar';
+    $('salvarPerfil').dataset.texto = '';
+    avisar('avisoPerfil', '');
+    mostrarSo('passoPerfil');
+    setTimeout(() => $('apelido').focus(), 50);
   }
 
-  const irParaOApp = () => location.replace('index.html');
+  $('apelido').addEventListener('input', () => erroCampo($('apelido'), 'apelidoErro', ''));
+  $('perfilSenha2').addEventListener('input', () => erroCampo($('perfilSenha2'), 'perfilErro', ''));
+  // a confirmação é conferida ao sair do campo (sem cobrar enquanto a pessoa ainda digita)
+  $('perfilSenha2').addEventListener('blur', () => {
+    const s2 = $('perfilSenha2').value;
+    if (s2 && s2 !== $('perfilSenha').value) erroCampo($('perfilSenha2'), 'perfilErro', 'As senhas não são iguais.');
+  });
+
+  $('formPerfil').addEventListener('submit', async e => {
+    e.preventDefault();
+    avisar('avisoPerfil', '');
+    const apelido = $('apelido').value.trim().replace(/\s+/g, ' ');
+    if (!apelido) { erroCampo($('apelido'), 'apelidoErro', 'Diga como quer ser chamado.'); return $('apelido').focus(); }
+    let senha = null;
+    if (faltaAgora === 'senha') {
+      senha = $('perfilSenha').value;
+      if (!GS.senhaForte(senha)) { $('regrasPerfil').classList.add('cobrar'); return $('perfilSenha').focus(); }
+      if (senha !== $('perfilSenha2').value) { erroCampo($('perfilSenha2'), 'perfilErro', 'As senhas não são iguais.'); return $('perfilSenha2').focus(); }
+    }
+    const b = $('salvarPerfil');
+    ocupar(b, 'Salvando…');
+    try {
+      await GS.auth.salvarPerfil({ apelido, senha });
+      await GS.contas.registrarAtual().catch(() => {});
+      faltaAgora = null;
+      await seguir();
+    } catch (err) {
+      liberar(b);
+      avisar('avisoPerfil', err.message);
+    }
+  });
 
   /* ---------- Atalhos "Continuar como…" ---------- */
 
-  function avisarEscolha(texto, ok) {
-    const a = $('escolhaAviso');
-    a.textContent = texto || '';
-    a.hidden = !texto;
-    a.classList.toggle('ok', !!ok);
-  }
+  function avisarEscolha(texto, ok) { avisar('escolhaAviso', texto, ok); }
 
   function desenharEscolha(lista) {
     $('escolhaLista').replaceChildren(...lista.map(c => {
@@ -169,32 +447,23 @@
     }));
   }
 
-  // lista de contas guardadas; sem nenhuma, o formulário de sempre
+  // lista de contas guardadas; sem nenhuma, o passo do e-mail
   async function mostrarEscolha(lista) {
     lista = lista || await GS.contas.listar().catch(() => []);
     temContas = lista.length > 0;
-    contexto = null;
-    semAbas = false;
-    if (!temContas) {
-      mostrarSo('formulario');
-      trocarModo('entrar');
-      return;
-    }
+    if (!temContas) return mostrarEmail();
     desenharEscolha(lista);
     avisarEscolha('');
     mostrarSo('escolha');
     $('escolhaLista').querySelector('button').focus();
   }
 
-  // a sessão guardada dessa conta não vale mais (ou a pessoa quer entrar de novo nela): pede a senha só dela
-  function pedirSenha(email) {
-    semAbas = true;
-    contexto = { titulo: 'Digite a senha da conta', sub: `Para continuar como ${email}, precisamos da senha de novo (ela pode ter sido trocada em outro aparelho).` };
-    mostrarSo('formulario');
-    trocarModo('entrar');
-    el.email.value = email;
-    el.senha.value = '';
-    el.senha.focus();
+  // a sessão guardada dessa conta não vale mais: pede a senha só dela (ou o código)
+  function pedirSenha(emailConta) {
+    reentrando = true;
+    email = emailConta;
+    $('email').value = emailConta;
+    mostrarSenha();
   }
 
   async function continuarComo(id) {
@@ -216,49 +485,37 @@
     if (b) continuarComo(b.dataset.id);
   });
 
-  // "Entrar com outra conta": o formulário de sempre (com "Criar conta")
   function formularioDeOutraConta() {
-    contexto = null;
-    semAbas = false;
-    mostrarSo('formulario');
-    trocarModo('entrar');
-    el.email.value = '';
-    el.senha.value = '';
-    el.email.focus();
+    reentrando = false;
+    mostrarEmail({ limpar: true });
+    $('email').focus();
   }
   $('escolhaOutra').addEventListener('click', formularioDeOutraConta);
-  el.voltarEscolha.addEventListener('click', () => mostrarEscolha());
-  el.cancelarAdicionar.addEventListener('click', () => irParaOApp());
+  $('voltarEscolha').addEventListener('click', () => mostrarEscolha());
+  $('cancelarAdicionar').addEventListener('click', () => irParaOApp());
   $('escolhaGerir').addEventListener('click', () => GS.contas.abrirGerenciar({
     aoAdicionar: formularioDeOutraConta,
-    // saiu de uma conta pela janela: a lista de trás acompanha (sem nenhuma, volta ao formulário)
+    // saiu de uma conta pela janela: a lista de trás acompanha (sem nenhuma, volta ao e-mail)
     aoMudar: async () => {
       const lista = await GS.contas.listar().catch(() => []);
       temContas = lista.length > 0;
-      if (temContas) desenharEscolha(lista); else { mostrarSo('formulario'); trocarModo('entrar'); }
+      if (temContas) desenharEscolha(lista); else mostrarEmail();
     },
   }));
 
-  /* ---------- Verificação em duas etapas ----------
-     Depois da senha (ou do Google/Apple) quem ligou a verificação ainda precisa do código
-     do app autenticador. Vale igual no navegador, no programa para Windows e no iPhone:
-     o login de todos termina aqui, nesta mesma tela. */
+  /* ---------- depois de entrar ----------
+     Conta nova ainda sem nome/senha: "Falta pouco". Verificação em duas etapas ligada: o código
+     do app autenticador. Vale igual no navegador, no programa para Windows e no iPhone. */
 
-  // entrou: vai para o app ou, se a conta tiver a verificação ligada, pede o código antes
   async function seguir() {
+    const sessao = await GS.auth.sessao();
+    const falta = sessao && GS.auth.faltaPerfil(sessao.user);
+    if (falta) return mostrarPerfil(sessao.user, falta);
     if (await GS.auth.duasEtapas.precisaCodigo()) return mostrarDuasEtapas();
     irParaOApp();
   }
 
-  function mostrarSo(id) {
-    ['escolha', 'formulario', 'confirmar', 'duasEtapas', 'recuperacao'].forEach(x => $(x).classList.toggle('hidden', x !== id));
-    el.abas.classList.toggle('hidden', id !== 'formulario' || semAbas);
-  }
-
-  function avisarEm(id, texto) {
-    $(id).textContent = texto || '';
-    $(id).hidden = !texto;
-  }
+  /* ---------- Verificação em duas etapas ---------- */
 
   let campoDuas = null;
   let conferindo = false;
@@ -266,35 +523,33 @@
   async function conferirCodigo(codigo) {
     if (conferindo) return;
     if (!/^\d{6}$/.test(codigo)) {
-      avisarEm('duasAviso', 'Digite os 6 dígitos do código.');
+      avisar('duasAviso', 'Digite os 6 dígitos do código.');
       return campoDuas.focar();
     }
     conferindo = true;
-    avisarEm('duasAviso', '');
+    avisar('duasAviso', '');
     campoDuas.travar(true);
     const b = $('duasEntrar');
-    b.disabled = true;
-    b.innerHTML = '<span class="roda" aria-hidden="true"></span>Conferindo…';
+    ocupar(b, 'Conferindo…');
     try {
       await GS.auth.duasEtapas.confirmar(codigo);
       irParaOApp();
     } catch (err) {
       conferindo = false;
-      b.disabled = false;
-      b.textContent = 'Entrar';
-      avisarEm('duasAviso', err.message);
+      liberar(b);
+      avisar('duasAviso', err.message);
       campoDuas.erro();
     }
   }
 
   async function mostrarDuasEtapas() {
     const sessao = await GS.auth.sessao();
-    const email = (sessao && sessao.user && sessao.user.email) || '';
+    const emailConta = (sessao && sessao.user && sessao.user.email) || '';
     const p = $('duasTexto');
     p.innerHTML = 'Abra o app autenticador e digite o código do <b>GSCASH</b>';
-    if (email) {
+    if (emailConta) {
       const b = document.createElement('b');
-      b.textContent = email;
+      b.textContent = emailConta;
       p.append(' para ', b);
     }
     p.append('.');
@@ -302,7 +557,7 @@
       campoDuas = GS.duasEtapas.campoCodigo({ aoCompletar: conferirCodigo });
       $('duasCampo').replaceWith(campoDuas.el);
     }
-    avisarEm('duasAviso', '');
+    avisar('duasAviso', '');
     mostrarSo('duasEtapas');
     setTimeout(() => campoDuas.focar(), 50);
   }
@@ -313,16 +568,14 @@
   $('duasOutraConta').addEventListener('click', async () => {
     await GS.supabase.auth.signOut({ scope: 'local' }).catch(() => {});
     temSessao = false;
-    el.senha.value = '';
     const lista = await GS.contas.listar().catch(() => []);
     if (lista.length) return mostrarEscolha(lista);
-    mostrarSo('formulario');
-    trocarModo('entrar');
-    el.email.focus();
+    mostrarEmail({ limpar: true });
+    $('email').focus();
   });
 
   $('perdiCelular').addEventListener('click', () => {
-    avisarEm('recuperacaoAviso', '');
+    avisar('recuperacaoAviso', '');
     mostrarSo('recuperacao');
     $('codigoRecuperacao').focus();
   });
@@ -330,166 +583,26 @@
 
   async function usarRecuperacao() {
     const codigo = $('codigoRecuperacao').value.trim();
-    if (codigo.replace(/[^a-z0-9]/gi, '').length !== 8) return avisarEm('recuperacaoAviso', 'O código de recuperação tem 8 letras e números, como K7QM-2XPA.');
+    if (codigo.replace(/[^a-z0-9]/gi, '').length !== 8) return avisar('recuperacaoAviso', 'O código de recuperação tem 8 letras e números, como K7QM-2XPA.');
     const b = $('recuperacaoEntrar');
-    b.disabled = true;
-    b.innerHTML = '<span class="roda" aria-hidden="true"></span>Conferindo…';
-    avisarEm('recuperacaoAviso', '');
+    ocupar(b, 'Conferindo…');
+    avisar('recuperacaoAviso', '');
     try {
       await GS.auth.duasEtapas.usarCodigoRecuperacao(codigo);
       try { sessionStorage.setItem('gscash:2fa-desligada', '1'); } catch (e) { /* segue sem o aviso */ }
       irParaOApp();
     } catch (err) {
-      b.disabled = false;
-      b.textContent = 'Entrar com o código';
-      avisarEm('recuperacaoAviso', err.message);
+      liberar(b);
+      avisar('recuperacaoAviso', err.message);
     }
   }
   $('recuperacaoEntrar').addEventListener('click', usarRecuperacao);
   $('codigoRecuperacao').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); usarRecuperacao(); } });
 
-  /* ---------- "Confira seu e-mail" ----------
-     Depois de criar a conta o formulário sai da frente: antes, ele ficava lá com um aviso pequeno,
-     a pessoa tocava de novo em "Criar conta" e o Supabase (que só reenvia depois de 60 s) respondia
-     "Muitas tentativas". Aqui fica o que fazer agora, com o reenvio liberado depois da espera. */
-
-  // botão do e-mail da pessoa (Gmail, Outlook, iCloud, Yahoo); outros ficam sem botão
-  const CAIXAS = [
-    [/@(gmail|googlemail)\.com$/i, 'Abrir o Gmail', 'https://mail.google.com/mail/u/0/#search/gscash'],
-    [/@(outlook|hotmail|live|msn)\.[a-z.]+$/i, 'Abrir o Outlook', 'https://outlook.live.com/mail/0/'],
-    [/@(icloud|me|mac)\.com$/i, 'Abrir o iCloud Mail', 'https://www.icloud.com/mail'],
-    [/@yahoo\.[a-z.]+$/i, 'Abrir o Yahoo Mail', 'https://mail.yahoo.com/'],
-  ];
-  const ICONE_CARTA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>';
-  let emailConfirmar = '';
-  let relogio = null;
-
-  function contarReenvio(segundos) {
-    clearInterval(relogio);
-    const b = $('reenviar');
-    let falta = Math.max(0, Math.round(segundos));
-    const pintar = () => {
-      b.disabled = falta > 0;
-      b.textContent = falta > 0 ? `Reenviar e-mail (em ${falta} s)` : 'Reenviar e-mail';
-    };
-    pintar();
-    relogio = setInterval(() => {
-      falta--;
-      pintar();
-      if (falta <= 0) clearInterval(relogio);
-    }, 1000);
-  }
-
-  function avisarConfirmar(texto, ok) {
-    const a = $('confirmarAviso');
-    a.textContent = texto || '';
-    a.hidden = !texto;
-    a.classList.toggle('ok', !!ok);
-  }
-
-  // motivo: 'criada' (acabou de criar), 'enviado' (tentou de novo logo depois), 'pendente' (tentou entrar sem confirmar)
-  function mostrarConfirmar(email, motivo, segundos) {
-    emailConfirmar = email.trim();
-    const pedaco = document.createElement('b');
-    pedaco.textContent = emailConfirmar;
-    const antes = motivo === 'pendente'
-      ? 'Sua conta ainda não foi confirmada. O link de confirmação foi enviado para '
-      : motivo === 'enviado' ? 'Já enviamos o link de confirmação para ' : 'Enviamos um link de confirmação para ';
-    const p = $('confirmarTexto');
-    p.textContent = antes;
-    p.append(pedaco, '.');
-    const caixa = CAIXAS.find(([re]) => re.test(emailConfirmar));
-    const abrir = $('abrirEmail');
-    abrir.classList.toggle('hidden', !caixa);
-    if (caixa) { abrir.innerHTML = `${ICONE_CARTA}${caixa[1]}`; abrir.href = caixa[2]; }
-    avisarConfirmar('');
-    el.form.classList.add('hidden');
-    el.abas.classList.add('hidden');
-    $('confirmar').classList.remove('hidden');
-    contarReenvio(motivo === 'pendente' ? 0 : (segundos || 60));
-  }
-
-  $('reenviar').addEventListener('click', async () => {
-    const b = $('reenviar');
-    b.disabled = true;
-    b.textContent = 'Reenviando…';
-    try {
-      await GS.auth.reenviarConfirmacao(emailConfirmar);
-      avisarConfirmar('Pronto, enviamos de novo. Confira a caixa de entrada.', true);
-      contarReenvio(60);
-    } catch (err) {
-      if (err.segundos) {
-        avisarConfirmar('');
-        contarReenvio(err.segundos);
-      } else {
-        avisarConfirmar(err.message);
-        contarReenvio(0);
-      }
-    }
-  });
-
-  $('outroEmail').addEventListener('click', () => {
-    clearInterval(relogio);
-    $('confirmar').classList.add('hidden');
-    el.form.classList.remove('hidden');
-    trocarModo('criar');
-    el.email.value = '';
-    el.email.focus();
-  });
-
-  // botão ocupado: rodinha e texto do que está acontecendo (e nada de segundo toque)
-  function ocupar(texto) {
-    el.enviar.disabled = true;
-    el.enviar.innerHTML = `<span class="roda" aria-hidden="true"></span>${texto}`;
-  }
-
-  async function enviar(e) {
-    e.preventDefault();
-    const erro = validar();
-    if (erro) return avisar(erro);
-
-    avisar('');
-    const ESPERA = { entrar: 'Entrando…', criar: 'Criando sua conta…', recuperar: 'Enviando…', novasenha: 'Salvando…' };
-    ocupar(ESPERA[modo]);
-    try {
-      if (modo === 'entrar') {
-        await GS.auth.entrar(el.email.value, el.senha.value);
-        return await seguir();
-      }
-      if (modo === 'criar') {
-        const { precisaConfirmar } = await GS.auth.criarConta(el.email.value, el.senha.value, GS.convite.limpar(campoCodigo.value));
-        if (!precisaConfirmar) return irParaOApp();
-        mostrarConfirmar(el.email.value, 'criada');
-        return;
-      }
-      if (modo === 'recuperar') {
-        await GS.auth.recuperarSenha(el.email.value);
-        avisar('Se esse e-mail tiver conta, o link de recuperação já está a caminho.', true);
-        return;
-      }
-      await GS.auth.definirSenha(el.senha.value);
-      irParaOApp();
-    } catch (err) {
-      // tocou em "Criar conta" de novo logo depois: a conta já existe e o e-mail já foi
-      if (modo === 'criar' && err.codigo === 'over_email_send_rate_limit') return mostrarConfirmar(el.email.value, 'enviado', err.segundos);
-      if (modo === 'entrar' && err.codigo === 'email_not_confirmed') return mostrarConfirmar(el.email.value, 'pendente');
-      avisar(err.message);
-    } finally {
-      el.enviar.disabled = false;
-      el.enviar.textContent = TEXTOS[modo].botao;
-    }
-  }
-
-  el.abas.addEventListener('click', e => {
-    const b = e.target.closest('button[data-aba]');
-    if (b) trocarModo(b.dataset.aba);
-  });
-  el.esqueci.addEventListener('click', () => trocarModo('recuperar'));
-  el.voltar.addEventListener('click', () => trocarModo('entrar'));
-  el.form.addEventListener('submit', enviar);
-  // login com Google ou com a Apple: no app de computador ele continua no navegador padrão;
-  // enquanto isso a tela avisa o que fazer e o mesmo botão vira "Cancelar"
-  const botoesExternos = { google: el.google, apple: $('apple') };
+  /* ---------- Google e Apple ----------
+     No app de computador o login continua no navegador padrão; enquanto isso a tela avisa o que
+     fazer e o mesmo botão vira "Cancelar". No navegador a própria página vai para o provedor. */
+  const botoesExternos = { google: $('google'), apple: $('apple') };
   const NOMES = { google: { com: 'Google', o: 'o Google' }, apple: { com: 'Apple', o: 'a Apple' } };
   const textos = Object.fromEntries(Object.entries(botoesExternos).map(([k, b]) => [k, b.innerHTML]));
   let espera = null;  // { provedor, controle }
@@ -499,7 +612,7 @@
     botoesExternos[espera.provedor].innerHTML = textos[espera.provedor];
     espera = null;
     Object.values(botoesExternos).forEach(x => { x.disabled = false; });
-    el.enviar.disabled = false;
+    $('enviarCodigo').disabled = false;
   }
 
   Object.entries(botoesExternos).forEach(([provedor, botao]) => botao.addEventListener('click', async () => {
@@ -508,38 +621,42 @@
       return;
     }
     espera = { provedor, controle: new AbortController() };
-    el.enviar.disabled = true;
+    $('enviarCodigo').disabled = true;
     Object.values(botoesExternos).forEach(x => { if (x !== botao) x.disabled = true; });
     const nome = NOMES[provedor];
     if (GS.auth.noDesktop) {
       botao.textContent = `Cancelar login com ${nome.com}`;
-      avisar(`Abrimos ${nome.o} no seu navegador. Entre lá e depois volte aqui.`, true);
+      avisar('avisoEmail', `Abrimos ${nome.o} no seu navegador. Entre lá e depois volte aqui.`, true);
     } else {
-      // no navegador a própria página vai para o provedor (e volta logada para o app)
       botao.disabled = true;
-      avisar(`Abrindo ${nome.o}…`, true);
+      avisar('avisoEmail', `Abrindo ${nome.o}…`, true);
     }
     try {
       const r = await GS.auth.entrarCom(provedor, { sinal: espera.controle.signal });
       if (r && r.saiuDaPagina) return;  // não navegar: atropelaria a ida para o provedor
       fimEspera();
-      avisar('');
+      avisar('avisoEmail', '');
       await seguir();
     } catch (err) {
       fimEspera();
-      avisar(err.name === 'AbortError' ? `Login com ${nome.com} cancelado.` : err.message, err.name === 'AbortError');
+      avisar('avisoEmail', err.name === 'AbortError' ? `Login com ${nome.com} cancelado.` : err.message, err.name === 'AbortError');
     }
   }));
 
-  // o botão da Apple só aparece quando ela estiver ligada no Supabase (até lá, daria erro)
-  // e nunca no app do Android, onde ninguém usa conta Apple
+  // o botão da Apple fica sempre no lugar (se ela estiver desligada, o toque explica);
+  // só some no app do Android, onde ninguém usa conta Apple
   const noAndroid = GS.nativo && window.Capacitor.getPlatform() === 'android';
-  GS.auth.provedoresLigados().then(ligados => { $('apple').classList.toggle('hidden', !ligados.apple || noAndroid); }).catch(() => {});
+  if (noAndroid) $('apple').classList.add('hidden');
 
   // voltou do Google/Apple pelo botão Voltar do navegador: a página volta como estava, então destrava o botão
   window.addEventListener('pageshow', e => {
-    if (e.persisted && espera) { fimEspera(); avisar(''); }
+    if (e.persisted && espera) { fimEspera(); avisar('avisoEmail', ''); }
   });
+
+  // "Voltar para o site" só no navegador (no Windows e nos apps não há site atrás)
+  if (GS.nativo || GS.auth.noDesktop) $('voltarSite').hidden = true;
+
+  /* ---------- abertura ---------- */
 
   // acabou de sair pelo menu da conta (Gerenciar contas): confirma de qual conta saiu
   let mensagemInicial = null;
@@ -563,47 +680,40 @@
   const linkBaixar = GS.baixar.linkHtml();
   if (linkBaixar) {
     $('baixarLinha').innerHTML = `Prefere instalar no computador? ${linkBaixar}`;
-    $('baixarLinha').hidden = false;
+    temLinkBaixar = true;
   }
 
-  // "Começar grátis" da página inicial do site (→ entrar.html#criar) e o link de indicação (?ref):
-  // abrem em "Criar conta" (no fim deste arquivo)
+  // "Começar grátis" do site (entrar.html#criar) e o link de indicação (?ref): vão direto ao e-mail
   const querCriar = location.hash === '#criar' || GS.convite.veioDoLink;
 
-  // veio pelo link "recuperar senha" do e-mail: pede a nova senha em vez de entrar direto
+  // veio pelo link "recuperar senha" de um e-mail antigo: pede a nova senha em vez de entrar direto
   const veioDoLinkDeSenha = /type=recovery/.test(location.hash);
+  let pediuNovaSenha = false;
   GS.supabase.auth.onAuthStateChange(evento => {
-    if (evento === 'PASSWORD_RECOVERY') trocarModo('novasenha');
+    if (evento === 'PASSWORD_RECOVERY') { pediuNovaSenha = true; mostrarSo('passoNovaSenha'); }
   });
 
-  // Quem já está logado vai direto para o app. Sem login e com contas guardadas, atalhos
-  // "Continuar como…". Até decidir, nada aparece (senão o formulário piscaria antes da lista).
+  // Quem já está logado vai direto para o app (ou para o que faltar). Sem login e com contas
+  // guardadas, atalhos "Continuar como…". Até decidir, nada aparece (senão o e-mail piscaria antes da lista).
   mostrarSo('');
   (async () => {
     const sessao = await GS.auth.sessao().catch(() => null);
     temSessao = !!sessao;
+    if (pediuNovaSenha) return;
     if (sessao && !emOutraConta && !veioDoLinkDeSenha) return seguir();
 
     const lista = await GS.contas.listar().catch(() => []);
     temContas = lista.length > 0;
-    const email = params.get('reentrar');
-    if (params.has('adicionar')) {
-      contexto = {
-        titulo: 'Adicionar outra conta',
-        sub: sessao && sessao.user.email ? `Você continua conectado como ${sessao.user.email}. Entre com a outra conta (ou crie uma em "Criar conta") para guardá-la neste aparelho.` : 'Entre com a outra conta (ou crie uma em "Criar conta") para guardá-la neste aparelho.',
-      };
-    }
-    if (email) {
-      pedirSenha(email);
+    const emailReentrar = params.get('reentrar');
+    if (emailReentrar) {
+      pedirSenha(emailReentrar);
     } else if (!params.has('adicionar') && !sessao && temContas && !veioDoLinkDeSenha && !querCriar) {
       mostrarEscolha(lista);
-    } else {
-      mostrarSo('formulario');
-      // (o link de nova senha do e-mail já pode ter pedido 'novasenha' enquanto isto carregava)
-      trocarModo(modo === 'novasenha' ? 'novasenha' : querCriar && !emOutraConta ? 'criar' : 'entrar');
+    } else if (!pediuNovaSenha) {
+      mostrarEmail();
     }
     if (mensagemInicial) {
-      if ($('escolha').classList.contains('hidden')) avisar(mensagemInicial, true);
+      if ($('escolha').classList.contains('hidden')) avisar('avisoEmail', mensagemInicial, true);
       else avisarEscolha(mensagemInicial, true);
     }
   })();

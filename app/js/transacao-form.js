@@ -608,6 +608,8 @@ window.GS = window.GS || {};
         GS.notificarMudanca();
         // primeiro lançamento salvo no app instalado: convite para o lembrete das 19h (uma vez só)
         if (!editando && GS.lembrete && GS.lembrete.convidar) GS.lembrete.convidar();
+        // depois de 7 dias com lançamentos: pede a avaliação na loja
+        if (!editando && GS.avaliacao) GS.avaliacao.pedir('lancou');
       } catch (e) {
         GS.toast(e.message, 'erro');
         GS.salvando(botaoSalvar, false);

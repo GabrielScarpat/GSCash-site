@@ -185,3 +185,10 @@ button.cfg-item:hover, a.cfg-item:hover { background: var(--surface-2); }
   .cfg-voltar-sub svg { width: 20px; height: 20px; }
   .cfg-sub-titulo { font-size: 28px; font-weight: 700; }
 }
+
+/* Como prefere ser chamado */
+.cfg-nome { display: grid; gap: 14px; max-width: 420px; }
+.cfg-nome .btn { justify-self: start; }
+.cfg-nome-aviso { margin: 0; font-size: 14px; color: var(--success); }
+.cfg-nome-aviso.erro { color: var(--danger); }
+#apelidoAtual { max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

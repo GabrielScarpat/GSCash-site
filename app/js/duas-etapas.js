@@ -47,6 +47,13 @@ window.GS = window.GS || {};
       valor: () => input.value,
       focar: () => input.focus(),
       travar(sim) { input.disabled = !!sim; },
+      // começa de novo (outro código enviado): quadrinhos vazios e destravados
+      limpar() {
+        input.value = '';
+        input.disabled = false;
+        caixa.classList.remove('erro');
+        pintar();
+      },
       // código errado: quadrinhos vermelhos e tudo selecionado, para o próximo já substituir
       erro() {
         caixa.classList.add('erro');

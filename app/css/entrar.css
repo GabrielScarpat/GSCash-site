@@ -1,129 +1,244 @@
-/* GSCASH — tela de login (entrar.html) */
+/* GSCASH — tela de login (entrar.html)
+   Visual da página inicial do site (aprovado no Figma em 29/11/2026, "Login novo"): fundo azul
+   escuro com degradê, brilho azul no alto e a logo gigante quase da cor do fundo.
+   Celular primeiro: o conteúdo ocupa a tela. No computador (761 px+) vai num cartão de vidro. */
 
-.entrar-pagina { min-height: 100vh; display: grid; place-items: center; padding: calc(24px + env(safe-area-inset-top)) 24px 24px; }
+.entrar-pagina {
+  --navy: #0E1B2C; --azul: #1D3A5E; --azul-claro: #4D80CC; --creme: #FDFCF8;
+  --link: #A9C4EE; --erro: #F59A8C; --ok: #8CDB9E;
+  --vidro: rgba(255, 255, 255, .06); --vidro-borda: rgba(255, 255, 255, .22);
+  min-height: 100vh; min-height: 100dvh; margin: 0; background: var(--navy); color: #fff;
+}
 
-.entrar-caixa { width: 100%; max-width: 420px; }
+/* ---------- fundo ---------- */
+.entrar-fundo {
+  position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
+  background: radial-gradient(520px 420px at 85% 0%, rgba(77, 128, 204, .35), transparent 70%),
+              linear-gradient(180deg, var(--azul) 0, var(--navy) 900px);
+}
+/* a parte de baixo da logo se desfaz aos poucos, para a borda não virar uma linha no fundo */
+.entrar-logo-fundo {
+  position: absolute; width: 620px; height: 620px; left: -300px; top: 90px; fill: #fff; opacity: .065;
+  -webkit-mask-image: linear-gradient(180deg, #000 0, #000 38%, transparent 78%); mask-image: linear-gradient(180deg, #000 0, #000 38%, transparent 78%);
+}
+
+/* ---------- topo (só no computador) ---------- */
+.entrar-topo { display: none; }
+
+/* ---------- estrutura ---------- */
+.entrar-caixa {
+  position: relative; z-index: 1; display: flex; flex-direction: column;
+  min-height: 100vh; min-height: 100dvh;
+  padding: calc(20px + env(safe-area-inset-top)) 24px calc(20px + env(safe-area-inset-bottom));
+}
+.entrar-cartao { flex: 1; display: flex; flex-direction: column; width: 100%; max-width: 420px; margin: 0 auto; }
+.passo { flex: 1; display: flex; flex-direction: column; }
+.passo.hidden { display: none !important; }
 
 .entrar-marca {
-  display: flex; align-items: center; justify-content: center; gap: 10px;
-  margin-bottom: 28px; color: var(--primary);
-  font-size: 22px; font-weight: 700; letter-spacing: .04em;
+  display: flex; align-items: center; justify-content: center; gap: 10px; margin: 16px 0 34px;
+  font-size: 20px; font-weight: 700; letter-spacing: .04em;
 }
-.entrar-marca svg { width: 34px; height: 34px; }
+.entrar-marca svg { width: 30px; height: 30px; fill: #fff; }
 
-.entrar-cartao {
-  background: var(--surface); border: 1px solid var(--border);
-  border-radius: var(--radius-lg); padding: 28px; box-shadow: var(--shadow-modal);
+.passo h1 { margin: 0; font-size: 28px; line-height: 1.15; letter-spacing: -.02em; text-align: center; text-wrap: balance; }
+.entrar-sub { margin: 10px 0 0; color: rgba(255, 255, 255, .75); font-size: 16px; line-height: 1.45; text-align: center; text-wrap: balance; }
+.entrar-sub b { color: #fff; font-weight: 600; word-break: break-word; }
+
+.entrar-voltar {
+  align-self: flex-start; display: grid; place-items: center; width: 40px; height: 40px; margin: 0 0 18px -8px;
+  border-radius: 12px; color: #fff;
 }
+.entrar-voltar svg { width: 26px; height: 26px; }
+.entrar-voltar:hover { background: rgba(255, 255, 255, .08); }
 
-.entrar-abas {
-  display: grid; grid-template-columns: 1fr 1fr; gap: 0;
-  background: var(--chip); border-radius: var(--radius-sm); padding: 4px; margin-bottom: 22px;
+.entrar-ic {
+  display: grid; place-items: center; width: 60px; height: 60px; margin: 0 auto 20px;
+  border-radius: 16px; background: rgba(77, 128, 204, .22); color: var(--link);
 }
-.entrar-abas button { padding: 9px; border-radius: 8px; font-weight: 500; color: var(--text-2); }
-.entrar-abas button.ativa { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(28, 26, 20, .12); }
+.entrar-ic svg { width: 30px; height: 30px; }
 
-.entrar-cartao h1 { font-size: 20px; margin-bottom: 4px; }
-.entrar-sub { color: var(--muted); margin-bottom: 8px; }
-
-.campo { margin-top: 14px; }
-.campo label { display: block; font-size: 13px; font-weight: 500; color: var(--text-2); margin-bottom: 6px; }
-.campo input {
-  width: 100%; padding: 11px 13px; outline: none;
-  background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+/* ---------- botões ---------- */
+.entrar-sociais { display: grid; gap: 12px; margin-top: 32px; }
+.entrar-convite + .entrar-sociais { margin-top: 24px; }
+.entrar-social, .entrar-principal, .entrar-linha {
+  width: 100%; height: 52px; display: flex; align-items: center; justify-content: center; gap: 10px;
+  border-radius: 14px; font-size: 16px; text-decoration: none; transition: transform .15s ease, background .15s ease, opacity .15s ease;
 }
-.campo input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
-
-.entrar-link { display: block; margin: 8px 0 0 auto; font-size: 13px; color: var(--primary); }
-.entrar-link:hover { text-decoration: underline; }
-.entrar-link.centro { margin: 18px auto 0; }
-
-.entrar-aviso {
-  margin-top: 14px; padding: 10px 12px; font-size: 13.5px;
-  border-radius: var(--radius-sm); background: var(--danger-soft); color: var(--danger);
+.entrar-social:active, .entrar-principal:active, .entrar-linha:active { transform: scale(.98); }
+/* Apple e Google iguais e brancos: no fundo escuro a Apple pede o botão branco, e o Google o mesmo peso */
+.entrar-social { background: #fff; color: #1F1F1F; font-weight: 500; }
+.entrar-social:hover { background: #F2F2F2; }
+.entrar-social svg { width: 18px; height: 18px; }
+#apple { color: #000; }
+#apple svg { width: 19px; height: 19px; margin-top: -2px; }
+.entrar-principal { margin-top: 16px; background: var(--creme); color: var(--navy); font-weight: 600; }
+.entrar-principal:hover { background: #fff; }
+.entrar-linha { margin-top: 20px; border: 1.5px solid rgba(255, 255, 255, .45); color: #fff; font-weight: 600; }
+.entrar-linha:hover { background: rgba(255, 255, 255, .08); }
+.entrar-linha svg { width: 18px; height: 18px; }
+.entrar-social:disabled, .entrar-principal:disabled, .entrar-linha:disabled { opacity: .45; cursor: default; transform: none; }
+.entrar-principal.ocupado:disabled { opacity: 1; }
+.entrar-principal .roda {
+  width: 18px; height: 18px; flex-shrink: 0; border-radius: 99px;
+  border: 2.4px solid rgba(14, 27, 44, .3); border-top-color: var(--navy); animation: entrar-gira .8s linear infinite;
 }
-.entrar-aviso.ok { background: var(--primary-soft); color: var(--primary); }
-
-.entrar-principal {
-  width: 100%; margin-top: 20px; padding: 12px;
-  border-radius: var(--radius-sm); background: var(--primary); color: #fff; font-weight: 600;
-}
-.entrar-principal:hover { background: var(--primary-hover); }
-.entrar-principal:disabled { opacity: .6; cursor: default; }
-
-.entrar-ou { display: flex; align-items: center; gap: 12px; margin: 20px 0; color: var(--muted); font-size: 13px; }
-.entrar-ou::before, .entrar-ou::after { content: ""; flex: 1; height: 1px; background: var(--border-strong); }
-
-.entrar-google {
-  width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 11px;
-  border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface); font-weight: 500;
-}
-.entrar-google:hover { background: var(--surface-2); }
-/* "Continuar com a Apple": preto, como a Apple pede, com o mesmo tamanho do Google */
-.entrar-apple {
-  width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 11px; margin-bottom: 10px;
-  border: 1px solid #000; border-radius: var(--radius-sm); background: #000; color: #fff; font-weight: 500;
-}
-.entrar-apple:hover { background: #1F1F1F; }
-.entrar-apple:disabled, .entrar-google:disabled { opacity: .6; cursor: default; }
-.entrar-apple svg { width: 17px; height: 17px; margin-top: -2px; }
-
-.entrar-baixar { text-align: center; color: var(--text-2); font-size: 14px; margin-top: 18px; }
-.entrar-baixar .link-btn { margin-left: 4px; font-weight: 600; }
-
-.entrar-rodape { text-align: center; color: var(--muted); font-size: 12.5px; margin-top: 18px; }
-
-.entrar-rodape a { color: var(--primary); }
-
-/* senha: botão de mostrar e a regra sempre à vista ao criar */
-.senha-caixa { position: relative; }
-.senha-caixa input { padding-right: 46px; }
-.mostrar-senha {
-  position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
-  width: 34px; height: 34px; display: grid; place-items: center;
-  border-radius: 8px; color: var(--muted);
-}
-.mostrar-senha:hover { color: var(--text); background: var(--chip); }
-.mostrar-senha:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
-.mostrar-senha svg { width: 18px; height: 18px; }
-.regra-senha { display: flex; align-items: center; gap: 6px; margin: 7px 0 0; font-size: 13px; color: var(--muted); }
-.regra-senha svg { width: 15px; height: 15px; }
-.regra-senha.ok { color: var(--success); }
-.senha-caixa input::-ms-reveal, .senha-caixa input::-ms-clear { display: none; }  /* o Edge (app de computador) tem um olho próprio */
-
-/* Indique e ganhe: convite reconhecido pelo link e o código de quem indicou */
-.entrar-convite {
-  display: flex; gap: 10px; align-items: flex-start; margin: 14px 0 0; padding: 12px 14px;
-  border: 1px solid rgba(29, 58, 94, .25); border-radius: 12px; background: var(--primary-soft);
-  color: var(--primary); font-size: 14px; line-height: 1.45;
-}
-.entrar-convite svg { flex: none; width: 20px; height: 20px; margin-top: 1px; }
-.campo .opcional { color: var(--muted); font-weight: 400; }
-.codigo-caixa { position: relative; }
-.codigo-caixa input { padding-right: 40px; letter-spacing: .04em; text-transform: uppercase; }
-.codigo-caixa input::placeholder { letter-spacing: 0; text-transform: none; }
-.codigo-caixa input:read-only { font-weight: 600; }
-.codigo-caixa .codigo-ok { position: absolute; right: 12px; top: 50%; width: 18px; height: 18px; margin-top: -9px; color: var(--success); }
-
-/* botão ocupado ("Criando sua conta…") */
-.entrar-principal { display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; }
-.entrar-principal .roda { width: 16px; height: 16px; flex-shrink: 0; border-radius: 99px; border: 2px solid rgba(255, 255, 255, .35); border-top-color: #fff; animation: entrar-gira .8s linear infinite; }
 @keyframes entrar-gira { to { transform: rotate(360deg); } }
 
-/* "Confira seu e-mail" (depois de criar a conta) */
-.confirmar { display: grid; gap: 12px; text-align: center; }
-.confirmar-ic { display: grid; place-items: center; width: 58px; height: 58px; margin: 0 auto; border-radius: 16px; background: #DCEBDC; color: var(--success); }
-.confirmar-ic svg { width: 28px; height: 28px; }
-.confirmar h1 { margin: 0; font-size: 21px; }
-.confirmar p { color: var(--text-2); font-size: 14.5px; line-height: 1.45; }
-.confirmar p b { color: var(--text); font-weight: 600; word-break: break-word; }
-.confirmar-passos { display: grid; gap: 8px; margin: 0; padding: 12px; list-style: none; border-radius: 14px; background: var(--surface-2); color: var(--text-2); font-size: 13.5px; text-align: left; }
-.confirmar-passos li { display: flex; gap: 10px; }
-.confirmar-passos .n { display: grid; place-items: center; width: 20px; height: 20px; flex-shrink: 0; border-radius: 99px; background: var(--chip); color: var(--text); font-size: 12px; font-weight: 700; }
-.confirmar-passos b { color: var(--text); font-weight: 600; }
-.confirmar-dica { font-size: 13px !important; }
-.confirmar .entrar-principal { margin-top: 4px; }
-.confirmar .entrar-principal svg { width: 18px; height: 18px; }
-.confirmar .entrar-google:disabled { opacity: .55; cursor: default; }
-.confirmar .entrar-aviso { margin-top: 0; text-align: left; }
-.confirmar .entrar-link.centro { margin-top: 2px; }
+.entrar-link { display: block; margin: 20px auto 0; font-size: 15px; font-weight: 500; color: var(--link); text-align: center; }
+.entrar-link:hover { text-decoration: underline; }
+.entrar-link.discreto { color: rgba(255, 255, 255, .6); margin-top: 16px; }
+.entrar-link.direita { margin: 10px 0 0 auto; font-size: 14.5px; }
+.entrar-link.inline { display: inline; margin: 0 0 0 6px; }
+.entrar-link:focus-visible, .entrar-voltar:focus-visible, .mostrar-senha:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; border-radius: 6px; }
+
+.entrar-ou { display: flex; align-items: center; gap: 12px; margin: 24px 0 4px; color: rgba(255, 255, 255, .55); font-size: 13px; }
+.entrar-ou::before, .entrar-ou::after { content: ""; flex: 1; height: 1px; background: rgba(255, 255, 255, .16); }
+
+/* ---------- campos ---------- */
+.campo { margin-top: 18px; }
+.campo label { display: block; margin-bottom: 7px; font-size: 14px; font-weight: 500; color: rgba(255, 255, 255, .75); }
+.campo .opcional { color: rgba(255, 255, 255, .5); font-weight: 400; }
+.campo input {
+  width: 100%; height: 52px; padding: 0 16px; outline: none;
+  background: var(--vidro); border: 1px solid var(--vidro-borda); border-radius: 14px;
+  color: #fff; font-size: 16px;  /* 16px: o iPhone não dá zoom ao tocar */
+}
+.campo input::placeholder { color: rgba(255, 255, 255, .45); }
+.campo input:focus { border-color: var(--azul-claro); box-shadow: 0 0 0 3px rgba(77, 128, 204, .35); }
+.campo input[aria-invalid="true"] { border-color: var(--erro); border-width: 1.5px; }
+.campo input:read-only { font-weight: 600; letter-spacing: .04em; }
+.campo input:-webkit-autofill { -webkit-text-fill-color: #fff; -webkit-box-shadow: 0 0 0 40px #22324A inset; caret-color: #fff; }
+#codigoIndicacao { text-transform: uppercase; letter-spacing: .04em; }
+#codigoIndicacao::placeholder { text-transform: none; letter-spacing: 0; }
+
+.campo-dica { margin: 8px 0 0; font-size: 13px; color: rgba(255, 255, 255, .55); line-height: 1.35; }
+.campo-erro { display: flex; gap: 6px; align-items: flex-start; margin: 8px 0 0; font-size: 13.5px; font-weight: 500; color: var(--erro); line-height: 1.35; }
+.campo-erro::before {
+  content: ""; flex: none; width: 16px; height: 16px; margin-top: 1px; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 8v4.5M12 16h.01'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 8v4.5M12 16h.01'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.campo-erro[hidden] { display: none; }
+.campo-erro.centro { justify-content: center; text-align: center; margin-top: 12px; }
+
+/* senha: olho e regras (cada uma fica verde quando atendida) */
+.senha-caixa { position: relative; }
+.senha-caixa input { padding-right: 50px; }
+.senha-caixa input::-ms-reveal, .senha-caixa input::-ms-clear { display: none; }  /* o Edge (Windows) tem um olho próprio */
+.mostrar-senha {
+  position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+  width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; color: rgba(255, 255, 255, .6);
+}
+.mostrar-senha:hover { color: #fff; background: rgba(255, 255, 255, .08); }
+.mostrar-senha svg { width: 20px; height: 20px; }
+
+.regras { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px; margin: 9px 0 0; padding: 0; list-style: none; }
+.regras li { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; color: rgba(255, 255, 255, .55); line-height: 1.3; }
+.regras li::before {
+  content: ""; flex: none; width: 13px; height: 13px; border: 1.8px solid rgba(255, 255, 255, .45); border-radius: 99px; box-sizing: border-box;
+}
+.regras li.ok { color: var(--ok); }
+.regras li.ok::before {
+  border: 0; width: 15px; height: 15px; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.regras.cobrar li:not(.ok) { color: var(--erro); }
+.regras.cobrar li:not(.ok)::before { border-color: var(--erro); }
+
+/* ---------- avisos e textos ---------- */
+.entrar-aviso {
+  margin: 14px 0 0; padding: 11px 14px; border-radius: 12px; font-size: 14px; line-height: 1.4;
+  background: rgba(245, 154, 140, .14); color: var(--erro);
+}
+.entrar-aviso.ok { background: rgba(255, 255, 255, .08); color: rgba(255, 255, 255, .9); }
+.entrar-aviso[hidden] { display: none; }
+.entrar-espera { margin: 12px 0 0; font-size: 13.5px; color: rgba(255, 255, 255, .6); text-align: center; word-break: break-word; }
+.entrar-dica { margin: 16px 0 0; font-size: 13.5px; line-height: 1.45; color: rgba(255, 255, 255, .6); text-align: center; text-wrap: balance; }
+.entrar-dica b { color: #fff; }
+.entrar-dica a { color: var(--link); }
+.entrar-email-linha { word-break: break-word; }
+
+.entrar-convite {
+  display: flex; gap: 10px; align-items: flex-start; margin: 20px 0 0; padding: 12px 14px;
+  border-radius: 14px; background: rgba(255, 255, 255, .08); color: rgba(255, 255, 255, .85); font-size: 14px; line-height: 1.45;
+}
+.entrar-convite svg { flex: none; width: 20px; height: 20px; margin-top: 1px; color: var(--ok); }
+.entrar-convite.hidden { display: none; }
+
+.entrar-termos { margin: auto 0 0; padding-top: 28px; font-size: 12.5px; line-height: 1.5; color: rgba(255, 255, 255, .55); text-align: center; }
+.entrar-termos a { color: rgba(255, 255, 255, .9); font-weight: 500; text-decoration: none; }
+.entrar-termos a:hover { text-decoration: underline; }
+
+/* código de 6 dígitos (o mesmo campo das duas etapas, no escuro) */
+#passoCodigo .codigo-6, #duasEtapas .codigo-6 { margin-top: 28px; gap: 8px; }
+.entrar-pagina .codigo-casa {
+  height: 58px; border: 1px solid var(--vidro-borda); border-radius: 12px; background: var(--vidro);
+  color: #fff; font-size: 26px; font-weight: 600;
+}
+.entrar-pagina .codigo-casa.foco { border: 2px solid var(--azul-claro); background: var(--vidro); box-shadow: 0 0 0 3px rgba(77, 128, 204, .35); }
+.entrar-pagina .codigo-6.erro .codigo-casa { border: 1.5px solid var(--erro); color: #fff; }
+.entrar-pagina .codigo-6 input:disabled + * { opacity: .6; }
+#duasEtapas .entrar-principal { margin-top: 24px; }
+
+.entrar-reenviar { display: block; margin: 16px auto 0; font-size: 14.5px; font-weight: 500; color: var(--link); }
+.entrar-reenviar:disabled { color: rgba(255, 255, 255, .6); cursor: default; }
+.entrar-reenviar b { color: rgba(255, 255, 255, .9); font-weight: 600; font-variant-numeric: tabular-nums; }
+.entrar-rodape-passo { margin-top: auto; padding-top: 28px; }
+.entrar-rodape-passo .entrar-link:first-child { margin-top: 0; }
+
+/* contas guardadas ("Continuar como…") */
+.entrar-pagina .escolha { gap: 0; margin-top: 28px; border: 1px solid rgba(255, 255, 255, .12); border-radius: 16px; background: var(--vidro); overflow: hidden; }
+.entrar-pagina .escolha-conta {
+  width: 100%; display: flex; align-items: center; gap: 12px; padding: 14px 14px 14px 16px;
+  border: 0; border-radius: 0; background: transparent; color: #fff;
+}
+.entrar-pagina .escolha-conta + .escolha-conta { border-top: 1px solid rgba(255, 255, 255, .1); }
+.entrar-pagina .escolha-conta:hover:not(:disabled), .entrar-pagina .escolha-conta:focus-visible { background: rgba(255, 255, 255, .06); border-color: rgba(255, 255, 255, .1); }
+.entrar-pagina .escolha-conta .conta-mini { width: 42px; height: 42px; background: rgba(77, 128, 204, .3); color: #fff; }
+.entrar-pagina .escolha-conta .conta-nomes small { color: rgba(255, 255, 255, .6); }
+.entrar-pagina .escolha-conta .seta { color: rgba(255, 255, 255, .5); }
+#escolha .entrar-aviso { margin-top: 20px; }
+
+.entrar-baixar { position: relative; text-align: center; color: rgba(255, 255, 255, .75); font-size: 14px; margin: 20px 0 0; }
+.entrar-baixar .link-btn { margin-left: 4px; font-weight: 600; color: var(--link); }
+.entrar-rodape { display: none; }
+
+/* ---------- computador: cartão de vidro no centro ---------- */
+@media (min-width: 761px) {
+  .entrar-fundo {
+    background: radial-gradient(760px 600px at 82% -10%, rgba(77, 128, 204, .32), transparent 70%),
+                linear-gradient(180deg, var(--azul) 0, var(--navy) 1000px);
+  }
+  .entrar-logo-fundo { width: 1150px; height: 1150px; left: -470px; top: 20px; opacity: .045; }
+
+  .entrar-topo {
+    position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between;
+    max-width: 1120px; height: 64px; margin: 0 auto; padding: 0 20px;
+  }
+  .entrar-topo-marca { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 700; letter-spacing: .04em; }
+  .entrar-topo-marca svg { width: 28px; height: 28px; fill: #fff; }
+  .entrar-topo-site { color: rgba(255, 255, 255, .75); font-size: 15px; font-weight: 500; text-decoration: none; }
+  .entrar-topo-site:hover { color: #fff; }
+
+  .entrar-caixa { min-height: calc(100vh - 64px); justify-content: center; align-items: center; padding: 24px 24px 48px; }
+  .entrar-cartao {
+    flex: none; max-width: 440px; padding: 40px;
+    border: 1px solid rgba(255, 255, 255, .12); border-radius: 22px; background: var(--vidro);
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 30px 70px rgba(0, 0, 0, .3);
+  }
+  .passo { flex: none; }
+  .entrar-marca { display: none; }
+  .entrar-voltar { margin-bottom: 4px; }
+  .entrar-termos { margin-top: 0; padding-top: 24px; }
+  .entrar-rodape-passo { margin-top: 0; padding-top: 28px; display: flex; justify-content: center; gap: 28px; }
+  .entrar-rodape-passo .entrar-link { margin: 0; }
+  .entrar-pagina .codigo-casa { height: 60px; }
+  .entrar-rodape { display: block; margin: 24px 0 0; font-size: 13px; color: rgba(255, 255, 255, .5); text-align: center; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .entrar-principal .roda { animation-duration: 2s; }
+  .entrar-social, .entrar-principal, .entrar-linha { transition: none; }
+}

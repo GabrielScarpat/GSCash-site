@@ -99,6 +99,15 @@ window.GS = window.GS || {};
   // Precisa ser dito explicitamente: sem isso, o Supabase usa o endereço da página que
   // pediu o e-mail (ex.: localhost) quando ele está na lista de endereços permitidos.
   const SITE_EMAILS = 'https://gscash.com.br/';
+
+  // regras da senha nova (cadastro, nova senha): as mesmas que o Supabase exige no servidor
+  GS.regrasSenha = [
+    { texto: '8 ou mais caracteres', ok: s => s.length >= 8 },
+    { texto: 'Uma letra maiúscula', ok: s => /[A-Z]/.test(s) },
+    { texto: 'Uma letra minúscula', ok: s => /[a-z]/.test(s) },
+    { texto: 'Um número', ok: s => /[0-9]/.test(s) },
+  ];
+  GS.senhaForte = s => GS.regrasSenha.every(r => r.ok(String(s || '')));
   // temHttp só decide se o login com Google pode voltar direto para esta página.
   const temHttp = /^https?:$/.test(location.protocol) && !noDesktop;
 
@@ -109,11 +118,15 @@ window.GS = window.GS || {};
     if (codigo === 'invalid_credentials') return 'E-mail ou senha incorretos.';
     if (codigo === 'email_not_confirmed') return 'Confirme seu e-mail pelo link que enviamos antes de entrar.';
     if (codigo === 'user_already_exists' || codigo === 'email_exists') return 'Já existe uma conta com esse e-mail. Tente entrar.';
-    if (codigo === 'weak_password') return 'Senha fraca. Use pelo menos 8 caracteres.';
+    if (codigo === 'weak_password') return 'Senha fraca. Use 8 ou mais caracteres, com letra maiúscula, minúscula e número.';
+    if (codigo === 'otp_expired' || /token has expired or is invalid/i.test(msg)) return 'Código incorreto ou vencido. Use o do e-mail mais recente.';
+    if (codigo === 'email_address_invalid' || /unable to validate email|invalid format/i.test(msg)) return 'E-mail inválido.';
+    if (codigo === 'signup_disabled' || codigo === 'otp_disabled') return 'O cadastro está fechado no momento. Tente mais tarde.';
     if (codigo === 'over_request_rate_limit' || codigo === 'over_email_send_rate_limit') return 'Muitas tentativas. Espere alguns minutos e tente de novo.';
     if (codigo === 'validation_failed' && /provider/i.test(msg)) return 'O login com Google ainda não está ativado.';
     if (codigo === 'mfa_verification_failed' || codigo === 'mfa_challenge_expired') return 'Código incorreto ou vencido. Confira o app e tente de novo.';
     if (codigo === 'insufficient_aal') return 'Confirme com o código do app autenticador antes.';
+    if (codigo === 'session_not_found' || /auth session missing/i.test(msg)) return 'Sua sessão acabou. Entre de novo.';
     if (/failed to fetch|network/i.test(msg)) return 'Sem conexão com a internet.';
     return msg || 'Algo deu errado. Tente de novo.';
   }
@@ -259,10 +272,15 @@ window.GS = window.GS || {};
     return !ligada || lerJwt(sessao.access_token).aal === 'aal2';
   }
 
+  // como a pessoa prefere ser chamada (tela "Falta pouco" ou Configurações); sem isso, o nome do Google/Apple
+  const apelidoDe = GS.apelidoDe = usuario => {
+    const meta = (usuario && usuario.user_metadata) || {};
+    return String(meta.apelido || meta.full_name || meta.name || '').trim();
+  };
+
   function dadosDaConta(usuario) {
     const email = usuario.email || '';
-    const meta = usuario.user_metadata || {};
-    const nome = String(meta.full_name || meta.name || '').trim();
+    const nome = apelidoDe(usuario);
     return { id: usuario.id, email, nome, inicial: ((nome || email).trim()[0] || '?').toUpperCase() };
   }
 
@@ -416,21 +434,38 @@ window.GS = window.GS || {};
       return dados.session;
     },
 
-    // devolve { precisaConfirmar: true } quando o Supabase exige confirmar o e-mail
-    // convite: código de quem indicou (vai nos dados da conta; licenca.js usa depois de entrar)
-    async criarConta(email, senha, convite) {
-      const opcoes = { emailRedirectTo: SITE_EMAILS, ...(convite ? { data: { ref: convite } } : {}) };
-      const dados = await executar(cliente.auth.signUp({ email: email.trim(), password: senha, options: opcoes }));
-      // e-mail já cadastrado: o Supabase não avisa, devolve um usuário sem identidades
-      if (dados.user && dados.user.identities && dados.user.identities.length === 0) {
-        throw new Error(traduzir({ code: 'user_already_exists' }));
-      }
-      return { precisaConfirmar: !dados.session };
+    /* Entrar ou criar conta com o código de 6 dígitos do e-mail (o mesmo passo serve para os dois).
+       Os dados só valem quando o e-mail ainda não tem conta: "novo" marca que falta a tela
+       "Falta pouco" (nome e senha) e "ref" é o código de quem indicou (licenca.js usa depois). */
+    async enviarCodigo(email, convite) {
+      const data = { novo: true, ...(convite ? { ref: convite } : {}) };
+      await executar(cliente.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: true, data, emailRedirectTo: SITE_EMAILS } }));
     },
 
-    // manda de novo o link de confirmação de uma conta criada com e-mail e senha
-    async reenviarConfirmacao(email) {
-      await executar(cliente.auth.resend({ type: 'signup', email: email.trim(), options: { emailRedirectTo: SITE_EMAILS } }));
+    // confere o código; o e-mail fica confirmado e a sessão começa (aal1)
+    async conferirCodigo(email, codigo) {
+      const dados = await executar(cliente.auth.verifyOtp({ email: email.trim(), token: String(codigo).trim(), type: 'email' }));
+      return dados.session;
+    },
+
+    /* O que falta preencher depois de entrar: 'senha' (conta nova pelo código: nome + senha),
+       'nome' (primeira entrada pelo Google ou pela Apple: só o nome) ou null. */
+    faltaPerfil(usuario) {
+      const meta = (usuario && usuario.user_metadata) || {};
+      if (!usuario || meta.apelido) return null;
+      if (meta.novo === true) return 'senha';
+      const provedor = (usuario.app_metadata || {}).provider;
+      const recente = Date.now() - new Date(usuario.created_at || 0).getTime() < 15 * 60 * 1000;
+      return (provedor === 'google' || provedor === 'apple') && recente ? 'nome' : null;
+    },
+
+    // "Falta pouco" e Configurações: grava o nome (e a senha, quando vier)
+    async salvarPerfil({ apelido, senha } = {}) {
+      const dados = { data: { apelido: String(apelido || '').trim(), novo: false } };
+      if (senha) dados.password = senha;
+      const r = await executar(cliente.auth.updateUser(dados));
+      if (r && r.user) GS.usuario = r.user;
+      return r && r.user;
     },
 
     provedoresLigados,
@@ -725,7 +760,8 @@ window.GS = window.GS || {};
 
   const logado = GS.auth.sessao().then(async sessao => {
     // sem login, ou com a verificação em duas etapas ligada e o código ainda não digitado
-    if (!sessao || await GS.auth.duasEtapas.precisaCodigo()) {
+    // (e conta nova que ainda não passou pela tela "Falta pouco": volta para ela)
+    if (!sessao || GS.auth.faltaPerfil(sessao.user) || await GS.auth.duasEtapas.precisaCodigo()) {
       location.replace('entrar.html');
       return null;
     }

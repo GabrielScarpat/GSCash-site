@@ -8,150 +8,235 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <!-- app instalável no celular (tela inicial, tela cheia) -->
   <link rel="manifest" href="manifest.webmanifest">
-  <meta name="theme-color" content="#F3EFE4">
+  <meta name="theme-color" content="#1D3A5E">
   <link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="GSCASH">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <link rel="stylesheet" href="css/fonts.css?v=26d49f8">
-  <link rel="stylesheet" href="css/base.css?v=26d49f8">
-  <link rel="stylesheet" href="css/entrar.css?v=26d49f8">
-  <link rel="stylesheet" href="css/duas-etapas.css?v=26d49f8">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="stylesheet" href="css/fonts.css?v=c5a231a">
+  <link rel="stylesheet" href="css/base.css?v=c5a231a">
+  <link rel="stylesheet" href="css/duas-etapas.css?v=c5a231a">
+  <link rel="stylesheet" href="css/entrar.css?v=c5a231a">
 </head>
 <body class="entrar-pagina">
 
-<div class="entrar-caixa">
-  <div class="entrar-marca">
-    <svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">
-      <path d="M30 117A86 86 0 0 1 202 117Z"/>
-      <path d="M54 135H226A86 86 0 0 1 54 135Z"/>
-    </svg>
+<!-- fundo da landing: degradê, brilho azul e a logo gigante quase da cor do fundo -->
+<div class="entrar-fundo" aria-hidden="true">
+  <svg class="entrar-logo-fundo" viewBox="0 0 256 256"><path d="M30 117A86 86 0 0 1 202 117Z"/><path d="M54 135H226A86 86 0 0 1 54 135Z"/></svg>
+</div>
+
+<!-- computador: marca no canto e volta para o site (o link some no Windows e nos apps) -->
+<header class="entrar-topo">
+  <span class="entrar-topo-marca">
+    <svg viewBox="0 0 256 256" aria-hidden="true"><path d="M30 117A86 86 0 0 1 202 117Z"/><path d="M54 135H226A86 86 0 0 1 54 135Z"/></svg>
     GSCASH
-  </div>
+  </span>
+  <a class="entrar-topo-site" id="voltarSite" href="https://gscash.com.br/">Voltar para o site</a>
+</header>
 
+<main class="entrar-caixa">
   <div class="entrar-cartao">
-    <div class="entrar-abas" role="tablist" id="abas">
-      <button type="button" role="tab" class="ativa" data-aba="entrar" aria-selected="true">Entrar</button>
-      <button type="button" role="tab" data-aba="criar" aria-selected="false">Criar conta</button>
-    </div>
 
-    <!-- aparelho com contas já entradas: atalhos "Continuar como…" (js/entrar.js) -->
-    <section class="hidden" id="escolha" aria-live="polite">
+    <!-- aparelho com contas já entradas: atalhos "Continuar como…" -->
+    <section class="passo hidden" id="escolha" aria-live="polite">
+      <div class="entrar-marca"><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M30 117A86 86 0 0 1 202 117Z"/><path d="M54 135H226A86 86 0 0 1 54 135Z"/></svg>GSCASH</div>
       <h1>Continuar como…</h1>
       <p class="entrar-sub">Toque na conta para entrar sem digitar a senha.</p>
       <p class="entrar-aviso" id="escolhaAviso" role="alert" hidden></p>
       <div class="escolha" id="escolhaLista"></div>
-      <div class="escolha-rod">
-        <button type="button" class="entrar-google" id="escolhaOutra"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Entrar com outra conta</button>
-        <button type="button" class="entrar-link centro" id="escolhaGerir">Gerenciar contas</button>
-      </div>
+      <button type="button" class="entrar-linha" id="escolhaOutra">Entrar com outra conta</button>
+      <button type="button" class="entrar-link centro" id="escolhaGerir">Gerenciar contas</button>
     </section>
 
-    <form id="formulario" novalidate>
-      <h1 id="titulo">Bem-vindo de volta</h1>
-      <p class="entrar-sub" id="subtitulo">Entre para ver suas contas em qualquer aparelho.</p>
+    <!-- 1 · e-mail (entra ou cria a conta: o código serve para os dois) -->
+    <section class="passo hidden" id="passoEmail">
+      <div class="entrar-marca"><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M30 117A86 86 0 0 1 202 117Z"/><path d="M54 135H226A86 86 0 0 1 54 135Z"/></svg>GSCASH</div>
+      <h1 id="emailTitulo">Entre ou crie sua conta</h1>
+      <p class="entrar-sub" id="emailSub">Use a mesma conta no celular e no computador.</p>
 
-      <!-- Indique e ganhe: chegou pelo link de um amigo (js/entrar.js) -->
+      <!-- Indique e ganhe: chegou pelo link de um amigo -->
       <p class="entrar-convite hidden" id="convite">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6"/><path d="M22 11h-6"/></svg>
         <span>Você veio pelo convite de um amigo. Ao criar a conta e registrar seu primeiro gasto, ele fica mais perto de ganhar 6 meses.</span>
       </p>
 
-      <div class="campo" id="campoEmail">
-        <label for="email">E-mail</label>
-        <input id="email" type="email" placeholder="voce@exemplo.com" autocomplete="email" required>
-      </div>
-      <div class="campo" id="campoSenha">
-        <label for="senha" id="rotuloSenha">Senha</label>
-        <div class="senha-caixa">
-          <input id="senha" type="password" placeholder="Sua senha" autocomplete="current-password" required aria-describedby="regraSenha">
-          <button type="button" class="mostrar-senha" id="mostrarSenha" aria-label="Mostrar senha" aria-pressed="false"><svg class="icone-olho" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/></svg><svg class="icone-olho-fechado hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c4.36 0 8.15 2.63 9.94 6.65a1 1 0 0 1 0 .7 10.6 10.6 0 0 1-1.62 2.6"/><path d="M14.08 14.16a3 3 0 0 1-4.24-4.24"/><path d="M17.48 17.5A10.56 10.56 0 0 1 12 19c-4.36 0-8.15-2.63-9.94-6.65a1 1 0 0 1 0-.7 10.7 10.7 0 0 1 4.46-5.14"/><path d="m2 2 20 20"/></svg></button>
-        </div>
-        <p class="regra-senha hidden" id="regraSenha"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Pelo menos 8 caracteres</p>
-      </div>
-      <div class="campo hidden" id="campoCodigo">
-        <label for="codigo">Código de indicação <span class="opcional" id="codigoOpcional">(opcional)</span></label>
-        <div class="codigo-caixa">
-          <input id="codigo" type="text" placeholder="Se um amigo indicou, digite aqui" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12">
-          <svg class="codigo-ok hidden" id="codigoOk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
-        </div>
-      </div>
-      <button type="button" class="entrar-link" id="esqueci">Esqueci minha senha</button>
-
-      <p class="entrar-aviso" id="aviso" role="alert" hidden></p>
-
-      <button type="submit" class="entrar-principal" id="enviar">Entrar</button>
-
-      <div id="blocoGoogle">
-        <div class="entrar-ou">ou</div>
-        <button type="button" class="entrar-apple hidden" id="apple">
+      <div class="entrar-sociais">
+        <button type="button" class="entrar-social" id="apple">
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.37 1.43c0 1.14-.49 2.27-1.18 3.08-.74.9-1.99 1.57-2.99 1.57-.12 0-.23-.02-.3-.03-.01-.06-.04-.22-.04-.39 0-1.15.57-2.27 1.21-2.98.8-.94 2.14-1.64 3.25-1.68.03.13.05.28.05.43zm4.56 15.71c-.03.07-.46 1.58-1.52 3.12-.94 1.34-1.94 2.71-3.43 2.71-1.52 0-1.9-.88-3.63-.88-1.7 0-2.3.91-3.67.91-1.38 0-2.33-1.26-3.43-2.8-1.29-1.82-2.32-4.63-2.32-7.28 0-4.28 2.8-6.55 5.55-6.55 1.45 0 2.68.95 3.6.95.87 0 2.22-1.01 3.9-1.01.61 0 2.89.06 4.37 2.19-.13.09-2.38 1.37-2.38 4.19 0 3.26 2.85 4.42 2.95 4.45z"/></svg>
-          Continuar com a Apple
+          <span>Continuar com a Apple</span>
         </button>
-        <button type="button" class="entrar-google" id="google">
-          <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.9 2.4 30.4 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.7A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.8-4.7l-7.9-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.9l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>
-          Continuar com Google
+        <button type="button" class="entrar-social" id="google">
+          <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.9 2.4 30.4 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.7A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.8-4.7l-7.9-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.9l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>
+          <span>Continuar com Google</span>
         </button>
       </div>
-      <button type="button" class="entrar-link centro hidden" id="voltar">Voltar para o login</button>
-      <button type="button" class="entrar-link centro hidden" id="voltarEscolha">Voltar para as contas guardadas</button>
-      <button type="button" class="entrar-link centro hidden" id="cancelarAdicionar">Cancelar e voltar ao GSCASH</button>
-    </form>
 
-    <!-- depois de criar a conta: em vez do formulário, o que fazer agora (js/entrar.js) -->
-    <section class="confirmar hidden" id="confirmar" aria-live="polite">
-      <span class="confirmar-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></span>
-      <h1>Confira seu e-mail</h1>
-      <p id="confirmarTexto"></p>
-      <ol class="confirmar-passos">
-        <li><span class="n">1</span><span>Abra o e-mail do GSCASH (pode levar 1 minuto).</span></li>
-        <li><span class="n">2</span><span>Toque em <b>Confirmar meu e-mail</b>. Pronto, você já entra.</span></li>
-      </ol>
-      <p class="confirmar-dica">Não achou? Veja em <b>Spam</b> ou <b>Promoções</b>.</p>
-      <a class="entrar-principal confirmar-abrir hidden" id="abrirEmail" target="_blank" rel="noopener"></a>
-      <button type="button" class="entrar-google" id="reenviar">Reenviar e-mail</button>
-      <p class="entrar-aviso" id="confirmarAviso" role="status" hidden></p>
-      <button type="button" class="entrar-link centro" id="outroEmail">Usar outro e-mail</button>
+      <div class="entrar-ou">ou</div>
+
+      <form id="formEmail" novalidate>
+        <div class="campo" id="campoEmail">
+          <label for="email">E-mail</label>
+          <input id="email" type="email" placeholder="voce@exemplo.com" autocomplete="username email" autocapitalize="none" spellcheck="false" aria-describedby="emailErro">
+          <p class="campo-erro" id="emailErro" hidden></p>
+        </div>
+        <div class="campo hidden" id="campoIndicacao">
+          <label for="codigoIndicacao">Código de indicação <span class="opcional">(opcional)</span></label>
+          <input id="codigoIndicacao" type="text" placeholder="Se um amigo indicou, digite aqui" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12">
+        </div>
+        <p class="entrar-aviso" id="avisoEmail" role="alert" hidden></p>
+        <button type="submit" class="entrar-principal" id="enviarCodigo">Continuar</button>
+      </form>
+      <p class="entrar-espera hidden" id="emailEspera"></p>
+      <button type="button" class="entrar-link centro" id="abrirIndicacao">Tenho um código de indicação</button>
+      <button type="button" class="entrar-link centro discreto hidden" id="voltarEscolha">Voltar para as contas guardadas</button>
+      <button type="button" class="entrar-link centro discreto hidden" id="cancelarAdicionar">Cancelar e voltar ao GSCASH</button>
+
+      <p class="entrar-termos">Ao continuar, você aceita os <a href="https://gscash.com.br/termos" target="_blank" rel="noopener">Termos de uso</a> e a <a href="https://gscash.com.br/privacidade" target="_blank" rel="noopener">Política de privacidade</a> do GSCASH.</p>
     </section>
 
-    <!-- verificação em duas etapas: depois da senha (ou do Google/Apple), o código do celular (js/entrar.js) -->
-    <section class="duas-entrar hidden" id="duasEtapas" aria-live="polite">
-      <span class="duas-escudo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><rect x="9" y="11" width="6" height="5" rx="1"/><path d="M10.5 11V9.5a1.5 1.5 0 0 1 3 0V11"/></svg></span>
+    <!-- 2 · código de 6 dígitos do e-mail -->
+    <section class="passo hidden" id="passoCodigo" aria-live="polite">
+      <button type="button" class="entrar-voltar" id="codigoVoltar" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+      <span class="entrar-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></span>
+      <h1>Digite o código</h1>
+      <p class="entrar-sub" id="codigoTexto"></p>
+      <div id="codigoCampo"></div>
+      <p class="campo-erro centro" id="codigoErro" role="alert" hidden></p>
+      <p class="entrar-dica">O código vale por 10 minutos. Não chegou? Veja em Spam ou Promoções.</p>
+      <a class="entrar-linha hidden" id="abrirEmail" target="_blank" rel="noopener"></a>
+      <button type="button" class="entrar-reenviar" id="reenviarCodigo">Reenviar código</button>
+      <div class="entrar-rodape-passo">
+        <button type="button" class="entrar-link centro" id="comSenha">Entrar com senha</button>
+        <button type="button" class="entrar-link centro discreto" id="outroEmail">Usar outro e-mail</button>
+      </div>
+    </section>
+
+    <!-- 3 · senha (para quem prefere) -->
+    <section class="passo hidden" id="passoSenha">
+      <button type="button" class="entrar-voltar" id="senhaVoltar" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+      <h1 id="senhaTitulo">Digite sua senha</h1>
+      <p class="entrar-sub entrar-email-linha"><span id="senhaEmail"></span> <button type="button" class="entrar-link inline" id="trocarEmail">Trocar</button></p>
+      <p class="entrar-sub hidden" id="senhaContexto"></p>
+      <form id="formSenha" novalidate>
+        <input type="email" id="senhaEmailCampo" autocomplete="username" hidden>
+        <div class="campo">
+          <label for="senha">Senha</label>
+          <div class="senha-caixa">
+            <input id="senha" type="password" autocomplete="current-password" placeholder="Sua senha">
+            <button type="button" class="mostrar-senha" data-mostrar="senha" aria-label="Mostrar senha" aria-pressed="false"></button>
+          </div>
+        </div>
+        <button type="button" class="entrar-link direita" id="esqueci">Esqueci minha senha</button>
+        <p class="entrar-aviso" id="avisoSenha" role="alert" hidden></p>
+        <button type="submit" class="entrar-principal" id="entrarSenha">Entrar</button>
+      </form>
+      <button type="button" class="entrar-link centro" id="comCodigo">Entrar com código por e-mail</button>
+    </section>
+
+    <!-- esqueci a senha: manda o link (a nova senha é escolhida na página do site) -->
+    <section class="passo hidden" id="passoRecuperar">
+      <button type="button" class="entrar-voltar" id="recuperarVoltar" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+      <h1>Recuperar senha</h1>
+      <p class="entrar-sub" id="recuperarTexto"></p>
+      <p class="entrar-aviso" id="avisoRecuperar" role="alert" hidden></p>
+      <button type="button" class="entrar-principal" id="enviarLink">Enviar link</button>
+      <button type="button" class="entrar-link centro" id="recuperarCodigo">Prefiro entrar com código por e-mail</button>
+    </section>
+
+    <!-- veio pelo link de nova senha aberto aqui (links antigos): escolhe a nova senha -->
+    <section class="passo hidden" id="passoNovaSenha">
+      <h1>Escolha a nova senha</h1>
+      <p class="entrar-sub">A senha nova vale em todos os aparelhos.</p>
+      <form id="formNovaSenha" novalidate>
+        <div class="campo">
+          <label for="novaSenha">Nova senha</label>
+          <div class="senha-caixa">
+            <input id="novaSenha" type="password" autocomplete="new-password" aria-describedby="regrasNova">
+            <button type="button" class="mostrar-senha" data-mostrar="novaSenha,novaSenha2" aria-label="Mostrar senha" aria-pressed="false"></button>
+          </div>
+          <ul class="regras" id="regrasNova" data-senha="novaSenha"></ul>
+        </div>
+        <div class="campo">
+          <label for="novaSenha2">Confirme a nova senha</label>
+          <input id="novaSenha2" type="password" autocomplete="new-password" placeholder="Repita a senha" aria-describedby="novaErro">
+          <p class="campo-erro" id="novaErro" hidden></p>
+        </div>
+        <p class="entrar-aviso" id="avisoNova" role="alert" hidden></p>
+        <button type="submit" class="entrar-principal" id="salvarNova">Salvar nova senha</button>
+      </form>
+    </section>
+
+    <!-- conta nova: "Falta pouco" (nome e, se entrou pelo código, a senha) -->
+    <section class="passo hidden" id="passoPerfil">
+      <span class="entrar-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg></span>
+      <h1>Falta pouco</h1>
+      <p class="entrar-sub" id="perfilTexto"></p>
+      <form id="formPerfil" novalidate>
+        <div class="campo">
+          <label for="apelido">Como você prefere ser chamado?</label>
+          <input id="apelido" type="text" autocomplete="nickname" autocapitalize="words" maxlength="40" placeholder="Seu nome ou apelido" aria-describedby="apelidoDica apelidoErro">
+          <p class="campo-dica" id="apelidoDica">Aparece no "Olá" do app e nos e-mails do GSCASH.</p>
+          <p class="campo-erro" id="apelidoErro" hidden></p>
+        </div>
+        <div id="perfilSenhas">
+          <input type="email" id="perfilEmailCampo" autocomplete="username" hidden>
+          <div class="campo">
+            <label for="perfilSenha">Crie uma senha</label>
+            <div class="senha-caixa">
+              <input id="perfilSenha" type="password" autocomplete="new-password" aria-describedby="regrasPerfil">
+              <button type="button" class="mostrar-senha" data-mostrar="perfilSenha,perfilSenha2" aria-label="Mostrar senha" aria-pressed="false"></button>
+            </div>
+            <ul class="regras" id="regrasPerfil" data-senha="perfilSenha"></ul>
+          </div>
+          <div class="campo">
+            <label for="perfilSenha2">Confirme sua senha</label>
+            <input id="perfilSenha2" type="password" autocomplete="new-password" placeholder="Repita a senha" aria-describedby="perfilErro">
+            <p class="campo-erro" id="perfilErro" hidden></p>
+          </div>
+        </div>
+        <p class="entrar-aviso" id="avisoPerfil" role="alert" hidden></p>
+        <button type="submit" class="entrar-principal" id="salvarPerfil">Concluir cadastro</button>
+      </form>
+    </section>
+
+    <!-- verificação em duas etapas: depois do código, da senha ou do Google/Apple -->
+    <section class="passo hidden" id="duasEtapas" aria-live="polite">
+      <span class="entrar-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><rect x="9" y="11" width="6" height="5" rx="1"/><path d="M10.5 11V9.5a1.5 1.5 0 0 1 3 0V11"/></svg></span>
       <h1>Verificação em duas etapas</h1>
-      <p id="duasTexto">Abra o app autenticador e digite o código do <b>GSCASH</b>.</p>
+      <p class="entrar-sub" id="duasTexto">Abra o app autenticador e digite o código do <b>GSCASH</b>.</p>
       <div id="duasCampo"></div>
-      <p class="entrar-aviso" id="duasAviso" role="alert" hidden></p>
+      <p class="campo-erro centro" id="duasAviso" role="alert" hidden></p>
       <button type="button" class="entrar-principal" id="duasEntrar">Entrar</button>
       <button type="button" class="entrar-link centro" id="perdiCelular">Perdi o celular</button>
       <button type="button" class="entrar-link centro discreto" id="duasOutraConta">Entrar com outra conta</button>
     </section>
 
-    <section class="duas-entrar hidden" id="recuperacao">
+    <section class="passo hidden" id="recuperacao">
       <h1>Perdeu o celular?</h1>
-      <p>Digite um dos <b>códigos de recuperação</b> que você guardou ao ligar a verificação.</p>
+      <p class="entrar-sub">Digite um dos <b>códigos de recuperação</b> que você guardou ao ligar a verificação.</p>
       <div class="campo">
         <label for="codigoRecuperacao">Código de recuperação</label>
         <input id="codigoRecuperacao" type="text" placeholder="XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12">
       </div>
       <p class="entrar-aviso" id="recuperacaoAviso" role="alert" hidden></p>
       <button type="button" class="entrar-principal" id="recuperacaoEntrar">Entrar com o código</button>
-      <p class="duas-ajuda">Ao entrar assim, a verificação em duas etapas é <b>desligada</b>. Depois, ligue de novo com o celular novo.</p>
-      <p class="duas-suporte">Sem os códigos? Escreva para <a href="mailto:suporte@gscash.com.br">suporte@gscash.com.br</a> a partir do e-mail da conta.</p>
+      <p class="entrar-dica">Ao entrar assim, a verificação em duas etapas é <b>desligada</b>. Depois, ligue de novo com o celular novo.</p>
+      <p class="entrar-dica">Sem os códigos? Escreva para <a href="mailto:suporte@gscash.com.br">suporte@gscash.com.br</a> a partir do e-mail da conta.</p>
       <button type="button" class="entrar-link centro" id="recuperacaoVoltar">Voltar</button>
     </section>
   </div>
 
   <p class="entrar-baixar" id="baixarLinha" hidden></p>
-  <p class="entrar-rodape">Seus dados ficam guardados na nuvem, só você tem acesso. <a href="https://gscash.com.br/privacidade" target="_blank" rel="noopener">Política de privacidade</a></p>
-</div>
+  <p class="entrar-rodape">Seus dados ficam guardados na nuvem, só você tem acesso.</p>
+</main>
 
-<script src="js/vendor/capacitor.js?v=26d49f8"></script>
-<script src="js/vendor/supabase.js?v=26d49f8"></script>
-<script src="js/supabase.js?v=26d49f8"></script>
-<script src="js/primeira-vez.js?v=26d49f8"></script>
-<script src="js/baixar.js?v=26d49f8"></script>
-<script src="js/duas-etapas.js?v=26d49f8"></script>
-<script src="js/entrar.js?v=26d49f8"></script>
+<script src="js/vendor/capacitor.js?v=c5a231a"></script>
+<script src="js/vendor/supabase.js?v=c5a231a"></script>
+<script src="js/supabase.js?v=c5a231a"></script>
+<script src="js/primeira-vez.js?v=c5a231a"></script>
+<script src="js/baixar.js?v=c5a231a"></script>
+<script src="js/duas-etapas.js?v=c5a231a"></script>
+<script src="js/entrar.js?v=c5a231a"></script>
 </body>
 </html>
