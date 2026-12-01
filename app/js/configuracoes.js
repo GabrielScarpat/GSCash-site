@@ -4,6 +4,7 @@
    · Moeda do app: só troca o símbolo e o formato, sem converter
      os valores. Clicar numa moeda só marca; a troca vale ao
      confirmar e fica salva nas preferências da conta.
+   · Aparência: automático (segue o aparelho), claro ou escuro; vale só para este aparelho (js/tema.js).
    · Lembrete diário: chave liga/desliga, vale só para este aparelho.
      Não aparece no programa para Windows (lá não chega notificação).
    · Verificação em duas etapas: só aparece aqui (não fica no menu da conta).
@@ -77,11 +78,43 @@
     }
   });
 
+  /* ---------- Aparência (js/tema.js guarda a escolha neste aparelho) ---------- */
+
+  const TEMAS = [
+    ['auto', 'Automático', 'Segue o aparelho'],
+    ['claro', 'Claro', 'Creme, como sempre'],
+    ['escuro', 'Escuro', 'Azul escuro'],
+  ];
+
+  function desenharTemas() {
+    if (!window.GSTema) return;
+    const atual = GSTema.escolha();
+    $('temaAtual').textContent = TEMAS.find(t => t[0] === atual)[1];
+    $('temas').innerHTML = TEMAS.map(([valor, nome, sub]) => {
+      const on = valor === atual;
+      return `<button type="button" class="cfg-tema${on ? ' on' : ''}" role="radio" aria-checked="${on}" data-tema-escolha="${valor}">
+        <span class="tema-previa ${valor}" aria-hidden="true"><i></i><i></i><i></i>${valor === 'auto' ? '<span class="metade"><i></i><i></i><i></i></span>' : ''}</span>
+        <span class="tema-rotulo"><span class="marca" aria-hidden="true">${icone('check')}</span>
+          <span class="txt"><b>${esc(nome)}</b><small>${esc(sub)}</small></span></span>
+      </button>`;
+    }).join('');
+  }
+
+  $('temas').addEventListener('click', e => {
+    const b = e.target.closest('[data-tema-escolha]');
+    if (!b || !window.GSTema) return;
+    GSTema.definir(b.dataset.temaEscolha);
+    desenharTemas();
+  });
+  // o aparelho trocou de modo, ou outra aba trocou a escolha
+  document.addEventListener('gs:tema', desenharTemas);
+  desenharTemas();
+
   /* ---------- Navegação: lista e telas ----------
      Celular: a lista é a tela; tocar numa linha abre a tela dela (o "voltar" do aparelho volta à lista).
      Computador: a lista fica à esquerda e a tela escolhida à direita (começa na Moeda). */
 
-  const TELAS = ['nome', 'moeda', 'indique', 'ajuda'];
+  const TELAS = ['nome', 'aparencia', 'moeda', 'indique', 'ajuda'];
   const noCelular = () => matchMedia('(max-width: 760px)').matches;
 
   function mostrarTela() {
@@ -465,7 +498,7 @@
 
   // a versão de quem está rodando: app do celular, programa do Windows ou o site
   async function desenharVersao() {
-    let texto = 'GSCASH · navegador';
+    let texto = 'GSCASH';
     try {
       if (GS.nativo && window.Capacitor && window.Capacitor.isPluginAvailable('App')) {
         texto = `GSCASH ${(await window.Capacitor.registerPlugin('App').getInfo()).version}`;

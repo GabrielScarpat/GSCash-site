@@ -1234,6 +1234,10 @@ window.GS = window.GS || {};
     const nativa = C.registerPlugin('BarraNativa');
     const raiz = document.documentElement;
     raiz.classList.add('barra-nativa');
+    // claro, escuro ou automático (js/tema.js): a barra, o "+" e a barra de status do iPhone seguem a página
+    const tema = () => nativa.tema({ tema: window.GSTema ? GSTema.escolha() : 'auto' }).catch(() => {});
+    tema();
+    document.addEventListener('gs:tema', tema);
     const links = [...document.querySelectorAll('.nav-links a')];
     const principais = links.filter(a => !(a.dataset.nav in NO_MAIS));
     const extras = links.filter(a => a.dataset.nav in NO_MAIS);

@@ -14,11 +14,12 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="GSCASH">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <link rel="stylesheet" href="css/fonts.css?v=7de111a">
-  <link rel="stylesheet" href="css/estilos.css?v=7de111a">
-  <script src="js/vendor/capacitor.js?v=7de111a"></script>
-  <script src="js/vendor/supabase.js?v=7de111a"></script>
-  <script src="js/supabase.js?v=7de111a"></script>
+  <script src="js/tema.js?v=708a198"></script>
+  <link rel="stylesheet" href="css/fonts.css?v=708a198">
+  <link rel="stylesheet" href="css/estilos.css?v=708a198">
+  <script src="js/vendor/capacitor.js?v=708a198"></script>
+  <script src="js/vendor/supabase.js?v=708a198"></script>
+  <script src="js/supabase.js?v=708a198"></script>
 </head>
 <body>
 
@@ -56,6 +57,8 @@
         <div class="cfg-grupo">
           <button type="button" class="cfg-item" data-ir="nome"><span class="cfg-ic"><span data-icon="pessoa"></span></span>
             <span class="nome">Como prefere ser chamado</span><span class="dir"><span id="apelidoAtual"></span><span data-icon="chevron-right"></span></span></button>
+          <button type="button" class="cfg-item" data-ir="aparencia"><span class="cfg-ic"><span data-icon="contraste"></span></span>
+            <span class="nome">Aparência</span><span class="dir"><span id="temaAtual"></span><span data-icon="chevron-right"></span></span></button>
           <button type="button" class="cfg-item" data-ir="moeda"><span class="cfg-ic"><span data-icon="cash"></span></span>
             <span class="nome">Moeda</span><span class="dir"><span id="moedaAtual"></span><span data-icon="chevron-right"></span></span></button>
           <div class="cfg-item" id="lembrete" hidden></div>
@@ -114,6 +117,15 @@
         <div class="cfg-nota"><span data-icon="alert"></span><span>Os valores não são convertidos: trocar de real para euro faz R$ 50,00 aparecer como €50.00. A licença do GSCASH continua custando R$ 50, pago em real.</span></div>
       </section>
 
+      <!-- Aparência: claro, escuro ou seguir o aparelho (js/tema.js) -->
+      <section class="cfg-painel" data-painel="aparencia" aria-labelledby="tituloAparencia" hidden>
+        <button type="button" class="cfg-voltar-sub" data-voltar><span data-icon="chevron-left"></span>Configurações</button>
+        <h2 class="cfg-sub-titulo" id="tituloAparencia">Aparência</h2>
+        <p class="cfg-texto">Escolha as cores do GSCASH. Vale para este aparelho.</p>
+        <div class="cfg-temas" id="temas" role="radiogroup" aria-label="Aparência do app"></div>
+        <div class="cfg-nota"><span data-icon="contraste"></span><span>No Automático o GSCASH segue o modo do celular ou do computador: se o aparelho escurece à noite, o app escurece junto.</span></div>
+      </section>
+
       <!-- Indique e ganhe -->
       <section class="cfg-painel" data-painel="indique" aria-labelledby="tituloIndique" hidden>
         <button type="button" class="cfg-voltar-sub" data-voltar><span data-icon="chevron-left"></span>Configurações</button>
@@ -136,28 +148,28 @@
   </div>
 </main>
 
-<script src="js/data.js?v=7de111a"></script>
-<script src="js/core.js?v=7de111a"></script>
-<script src="js/components.js?v=7de111a"></script>
-<script src="js/widgets.js?v=7de111a"></script>
-<script src="js/carteira-form.js?v=7de111a"></script>
-<script src="js/boas-vindas.js?v=7de111a"></script>
-<script src="js/transacao-form.js?v=7de111a"></script>
-<script src="js/transferencia-form.js?v=7de111a"></script>
-<script src="js/licenca.js?v=7de111a"></script>
-<script src="js/avisos-app.js?v=7de111a"></script>
-<script src="js/compra-loja.js?v=7de111a"></script>
-<script src="js/baixar.js?v=7de111a"></script>
-<script src="js/atualizacao.js?v=7de111a"></script>
-<script src="js/instalar.js?v=7de111a"></script>
-<script src="js/lembrete.js?v=7de111a"></script>
-<script src="js/avaliacao.js?v=7de111a"></script>
-<script src="js/indices.js?v=7de111a"></script>
-<script src="js/investimento-form.js?v=7de111a"></script>
-<script src="js/importar.js?v=7de111a"></script>
-<script src="js/baixar-dados.js?v=7de111a"></script>
-<script src="js/excluir-conta.js?v=7de111a"></script>
-<script src="js/duas-etapas.js?v=7de111a"></script>
-<script src="js/configuracoes.js?v=7de111a"></script>
+<script src="js/data.js?v=708a198"></script>
+<script src="js/core.js?v=708a198"></script>
+<script src="js/components.js?v=708a198"></script>
+<script src="js/widgets.js?v=708a198"></script>
+<script src="js/carteira-form.js?v=708a198"></script>
+<script src="js/boas-vindas.js?v=708a198"></script>
+<script src="js/transacao-form.js?v=708a198"></script>
+<script src="js/transferencia-form.js?v=708a198"></script>
+<script src="js/licenca.js?v=708a198"></script>
+<script src="js/avisos-app.js?v=708a198"></script>
+<script src="js/compra-loja.js?v=708a198"></script>
+<script src="js/baixar.js?v=708a198"></script>
+<script src="js/atualizacao.js?v=708a198"></script>
+<script src="js/instalar.js?v=708a198"></script>
+<script src="js/lembrete.js?v=708a198"></script>
+<script src="js/avaliacao.js?v=708a198"></script>
+<script src="js/indices.js?v=708a198"></script>
+<script src="js/investimento-form.js?v=708a198"></script>
+<script src="js/importar.js?v=708a198"></script>
+<script src="js/baixar-dados.js?v=708a198"></script>
+<script src="js/excluir-conta.js?v=708a198"></script>
+<script src="js/duas-etapas.js?v=708a198"></script>
+<script src="js/configuracoes.js?v=708a198"></script>
 </body>
 </html>

@@ -1,0 +1,231 @@
+/* GSCASH — modo escuro
+   (parte do estilos.css; fica por último para sobrescrever os outros)
+
+   Vale quando o js/tema.js marca <html data-tema="escuro">. O modo claro não passa por aqui.
+   Primeiro as cores trocadas em bloco (as variáveis de base.css e painel.css); depois os pontos
+   que ainda tinham cor escrita direto no CSS. Visual aprovado no Figma em 01/12/2026
+   ("GSCASH · Modo escuro"). */
+
+:root[data-tema="escuro"] {
+  --bg: #0E1B2C;
+  --surface: #15263A;
+  --surface-2: #1A2D44;
+  --chip: #21354D;
+  --chip-hover: #2A4260;
+  --border: #213248;
+  --border-strong: #2D4463;
+
+  --text: #F3EFE4;
+  --text-2: #C5CCD6;
+  --muted: #8696AB;
+
+  /* azul de destaque (seleção, links, barras). O botão principal é creme: ver .btn-primary abaixo */
+  --primary: #4D80CC;
+  --primary-hover: #5E8FD6;
+  --primary-soft: #1F3A5E;
+
+  --danger: #F59A8C;
+  --danger-soft: #4A2A2C;
+  --warning: #F5B878;
+  --success: #8CDB9E;
+
+  --shadow-modal: 0 24px 60px rgba(0, 0, 0, .55);
+
+  --entrou: #8CDB9E;
+  --saiu: #F59A8C;
+  --investiu: #F2C462;
+  --investiu-texto: #F2C462;
+  --investiu-soft: #3A3220;
+
+  /* cores novas usadas só aqui */
+  --creme: #F3EFE4;
+  --navy: #0E1B2C;
+  --link: #A9C4EE;
+  --saldo: #1A3352;
+  --alerta-txt: #F5B878;
+
+  color-scheme: dark;
+}
+
+/* ---------- Botões e seleção ---------- */
+/* botão principal creme com texto azul escuro (como "Continuar" na tela de entrar) */
+[data-tema="escuro"] .btn-primary { background: var(--creme); color: var(--navy); }
+[data-tema="escuro"] .btn-primary:hover { background: #FFFFFF; }
+[data-tema="escuro"] .btn-danger { color: var(--navy); }
+[data-tema="escuro"] .btn-danger:hover { background: #F8B1A6; }
+[data-tema="escuro"] .icon-btn.danger:hover { background: var(--danger-soft); }
+[data-tema="escuro"] .segmented button.active { background: var(--creme); color: var(--navy); }
+[data-tema="escuro"] #periodoModos button.active { background: var(--creme); border-color: var(--creme); color: var(--navy); }
+[data-tema="escuro"] .topbar-acoes .olho-topo.on { border-color: rgba(77, 128, 204, .45); }
+
+/* ---------- Campos, listas e menus ---------- */
+[data-tema="escuro"] .input { background: var(--surface-2); }
+[data-tema="escuro"] .input:focus-within,
+[data-tema="escuro"] .input.open { box-shadow: 0 0 0 3px rgba(77, 128, 204, .25); }
+[data-tema="escuro"] .input input::placeholder,
+[data-tema="escuro"] .input.money input.zerado { color: var(--muted); }
+[data-tema="escuro"] .select-menu,
+[data-tema="escuro"] .menu { background: var(--surface-2); box-shadow: 0 14px 34px rgba(0, 0, 0, .45); }
+[data-tema="escuro"] .toggle button.active { background: var(--chip-hover); box-shadow: none; }
+[data-tema="escuro"] .toggle button.active.expense { background: rgba(245, 154, 140, .16); }
+[data-tema="escuro"] .toggle button.active.income,
+[data-tema="escuro"] .toggle button.active.aplica { background: rgba(140, 219, 158, .14); }
+[data-tema="escuro"] .tile.tinted {
+  background: color-mix(in srgb, var(--c) 20%, var(--surface));
+  color: color-mix(in srgb, var(--c) 55%, #FFFFFF);
+}
+
+/* ---------- Janelas e avisos ---------- */
+[data-tema="escuro"] .modal-backdrop { background: rgba(0, 0, 0, .6); }
+[data-tema="escuro"] .toast { background: var(--creme); color: var(--navy); box-shadow: 0 10px 30px rgba(0, 0, 0, .45); }
+[data-tema="escuro"] .toast svg { color: #2E9E74; }
+[data-tema="escuro"] .toast-acao { color: #1D3A5E; }
+[data-tema="escuro"] .toast-acao:hover { color: #0E1B2C; }
+[data-tema="escuro"] .carregando-aviso.problema { background: rgba(245, 184, 120, .12); color: var(--alerta-txt); }
+[data-tema="escuro"] .estado-txt.alerta { color: var(--alerta-txt); }
+
+/* ---------- Saldo: azul sólido, sem degradê nem círculo ---------- */
+[data-tema="escuro"] .saldo-card { background: var(--saldo); border: 1px solid var(--border-strong); box-shadow: none; color: var(--creme); }
+[data-tema="escuro"] .saldo-card::after { display: none; }
+
+/* ---------- Celular: barra de abas, botão + e menu Mais em vidro escuro ---------- */
+@media (max-width: 640px) {
+  [data-tema="escuro"] .barra-celular {
+    background: rgba(26, 45, 68, .82);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .10), inset 0 0 0 1px rgba(255, 255, 255, .10), 0 10px 30px rgba(0, 0, 0, .45);
+  }
+  [data-tema="escuro"] .barra-celular::before { background: linear-gradient(180deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, 0)); }
+  [data-tema="escuro"] .barra-celular .gota { background: var(--chip-hover); box-shadow: none; }
+  [data-tema="escuro"] .barra-celular .aba { color: var(--text-2); }
+  [data-tema="escuro"] .barra-celular .aba.on { color: var(--link); }
+  [data-tema="escuro"] .barra-celular .aba.indo { color: var(--link); }
+  [data-tema="escuro"] .fab-novo { box-shadow: 0 8px 20px rgba(0, 0, 0, .45); }
+  [data-tema="escuro"] .mais-veu { background: rgba(0, 0, 0, .45); }
+  [data-tema="escuro"] .menu-mais {
+    background: rgba(26, 45, 68, .9);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .10), inset 0 0 0 1px rgba(255, 255, 255, .12), 0 14px 36px rgba(0, 0, 0, .5);
+  }
+  [data-tema="escuro"] .menu-mais a:active,
+  [data-tema="escuro"] .menu-mais a:focus-visible,
+  [data-tema="escuro"] .menu-mais a.on { background: var(--chip); color: var(--link); }
+}
+
+/* ---------- Caixas que eram brancas ---------- */
+[data-tema="escuro"] .chips-edit,
+[data-tema="escuro"] .chip-edit.editando,
+[data-tema="escuro"] .pac-caixa,
+[data-tema="escuro"] .conta-transf { background: var(--surface-2); }
+[data-tema="escuro"] .mes-pop,
+[data-tema="escuro"] .cal-pop { background: var(--surface-2); box-shadow: 0 18px 44px rgba(0, 0, 0, .5); }
+[data-tema="escuro"] .rodas::after {
+  background: linear-gradient(var(--surface-2) 0%, rgba(26, 45, 68, 0) 32%, rgba(26, 45, 68, 0) 68%, var(--surface-2) 100%);
+}
+[data-tema="escuro"] .switch::after { background: var(--creme); }
+[data-tema="escuro"] .compra-forma .opcao-serie.sel .ic { background: var(--surface); }
+/* QR do Pix e do autenticador continuam em fundo branco: o leitor da câmera precisa do contraste */
+
+/* ---------- Placeholders e dias fora do mês ---------- */
+[data-tema="escuro"] .chips-edit > input::placeholder,
+[data-tema="escuro"] .valor-transf input::placeholder,
+[data-tema="escuro"] .chave-campo textarea::placeholder { color: var(--muted); }
+[data-tema="escuro"] .mes-grid button.vazio,
+[data-tema="escuro"] .cal-day.out { color: #4A5D75; }
+
+/* ---------- Texto em cima do azul de destaque: azul escuro, não branco ---------- */
+[data-tema="escuro"] .pacote-head .tile,
+[data-tema="escuro"] .pac-item input:checked + .pac-caixa,
+[data-tema="escuro"] .mes-grid button.sel:hover,
+[data-tema="escuro"] .cal-day.sel:hover,
+[data-tema="escuro"] .toggle button.active.credit,
+[data-tema="escuro"] .rel-opcao input:checked + .rel-caixa,
+[data-tema="escuro"] .rc-linha input:checked + .rel-caixa,
+[data-tema="escuro"] .rc-sub input:checked + .rel-caixa,
+[data-tema="escuro"] .rc-niveis button[aria-checked="true"],
+[data-tema="escuro"] .filtros-btn .n { color: #FFFFFF; }
+[data-tema="escuro"] .atualizar-obrigatorio .ao-icone { background: var(--saldo); }
+
+/* ---------- Avisos coloridos (verde, âmbar, vermelho) em versão escura ---------- */
+[data-tema="escuro"] .ativ-ok .ic,
+[data-tema="escuro"] .imp-arquivo .ic,
+[data-tema="escuro"] .pac-sub.mais { background: rgba(140, 219, 158, .14); }
+[data-tema="escuro"] .row-item.destaque { background-color: rgba(140, 219, 158, .10); }
+[data-tema="escuro"] .duas-status { background: rgba(140, 219, 158, .12); color: var(--success); }
+[data-tema="escuro"] .duas-status b { color: var(--success); }
+
+[data-tema="escuro"] .aviso-credito,
+[data-tema="escuro"] .faixa-licenca.vencendo,
+[data-tema="escuro"] .chip-r.aviso,
+[data-tema="escuro"] .excluir-licenca { background: rgba(245, 184, 120, .12); color: var(--alerta-txt); }
+[data-tema="escuro"] .faixa-licenca.vencendo .ic,
+[data-tema="escuro"] .pix-vencido .ic,
+[data-tema="escuro"] .cartao-analise .ic { background: rgba(245, 184, 120, .16); color: var(--alerta-txt); }
+[data-tema="escuro"] .imp-item.rep { background: rgba(245, 184, 120, .07); }
+[data-tema="escuro"] .imp-item .desc small.aviso,
+[data-tema="escuro"] .inv-aviso { color: var(--alerta-txt); }
+[data-tema="escuro"] .imp-fat.novo,
+[data-tema="escuro"] .imp-inv.novo { border-color: rgba(245, 184, 120, .5); background: rgba(245, 184, 120, .08); color: var(--alerta-txt); }
+[data-tema="escuro"] .imp-fat.novo:hover,
+[data-tema="escuro"] .imp-inv.novo:hover { border-color: var(--alerta-txt); }
+[data-tema="escuro"] .imp-fat { border-color: rgba(77, 128, 204, .5); background: rgba(77, 128, 204, .08); color: var(--link); }
+
+[data-tema="escuro"] .faixa-licenca.vencida,
+[data-tema="escuro"] .imp-erro,
+[data-tema="escuro"] .excluir-perde { background: rgba(245, 154, 140, .12); color: var(--danger) !important; }
+[data-tema="escuro"] .faixa-licenca.vencida .ic,
+[data-tema="escuro"] .cartao-recusado .ic { background: rgba(245, 154, 140, .16); }
+[data-tema="escuro"] .faixa-licenca.teste .ic { background: rgba(77, 128, 204, .18); color: var(--link); }
+
+/* investimentos vindos do extrato */
+[data-tema="escuro"] .imp-inv { border-color: rgba(140, 219, 158, .4); background: rgba(140, 219, 158, .06); color: var(--success); }
+[data-tema="escuro"] .imp-inv small { color: #9CC7A8; }
+[data-tema="escuro"] .imp-inv:hover { border-color: var(--success); }
+[data-tema="escuro"] .imp-item .desc small.inv,
+[data-tema="escuro"] .chip-r.inv,
+[data-tema="escuro"] .chip-r.inv b { color: var(--success); }
+[data-tema="escuro"] .chip-r.inv { background: rgba(140, 219, 158, .1); }
+
+/* ---------- Configurações e boas-vindas ---------- */
+[data-tema="escuro"] .cfg-moeda:hover,
+[data-tema="escuro"] .bv-op:hover { border-color: var(--border-strong); }
+[data-tema="escuro"] .cfg-moeda .marca { border-color: var(--border-strong); }
+[data-tema="escuro"] .cfg-moeda.on,
+[data-tema="escuro"] .bv-op.on { box-shadow: 0 0 0 3px rgba(77, 128, 204, .22); }
+[data-tema="escuro"] .bv-op.on .simb { color: #FFFFFF; }
+[data-tema="escuro"] .passo.feito .passo-n { background: rgba(140, 219, 158, .14); }
+
+/* ---------- Faixa de versão nova (topo) ---------- */
+[data-tema="escuro"] .aviso-versao { background: var(--saldo); border-bottom: 1px solid var(--border-strong); }
+[data-tema="escuro"] .btn-claro { background: var(--creme); color: var(--navy); }
+[data-tema="escuro"] .btn-claro:hover { background: #FFFFFF; }
+
+/* ---------- Lembrete diário: "já está ligado" ---------- */
+[data-tema="escuro"] .lem-ligado { background: rgba(140, 219, 158, .1); border-color: rgba(140, 219, 158, .35); }
+
+/* ---------- Avatar da conta: azul fundo com letra creme ---------- */
+[data-tema="escuro"] .conta-btn,
+[data-tema="escuro"] .conta-av,
+[data-tema="escuro"] .cfg-avatar { background: #22406A; color: var(--creme); box-shadow: inset 0 0 0 1px var(--border-strong); }
+
+/* ---------- "Nova transação" do topo: azul, como o + do celular ---------- */
+[data-tema="escuro"] .topbar .btn-primary[data-acao="novo-gasto"] { background: var(--primary); color: #FFFFFF; }
+[data-tema="escuro"] .topbar .btn-primary[data-acao="novo-gasto"]:hover { background: var(--primary-hover); }
+
+/* ---------- Cores de categoria e carteira ----------
+   A primeira cor da paleta (#1B3A5C, em js/core.js) quase some no fundo escuro. As cores são da pessoa
+   e vêm escritas na página (style, stroke): no escuro, só essa aparece um pouco mais clara. */
+[data-tema="escuro"] [stroke="#1B3A5C"] { stroke: #3F6EA8; }
+[data-tema="escuro"] [fill="#1B3A5C"] { fill: #3F6EA8; }
+[data-tema="escuro"] [style*="background:#1B3A5C"] { background: #3F6EA8 !important; }
+
+/* ---------- Relatório: a folha é papel (e vira o PDF): continua com as cores do claro ---------- */
+[data-tema="escuro"] .folha {
+  --bg: #F3EFE4; --surface: #FDFCF8; --surface-2: #F6F3EB; --chip: #E9E5D9; --chip-hover: #E1DCCD;
+  --border: #ECE7DA; --border-strong: #DDD7C7;
+  --text: #1B1B19; --text-2: #4A4740; --muted: #7A766B;
+  --primary: #1D3A5E; --primary-hover: #16304F; --primary-soft: #E3EAF2;
+  --danger: #C2392B; --danger-soft: #EAD3C9; --warning: #E58A2B; --success: #2E7D32;
+  --entrou: #2E9E74; --saiu: #9E2B3B; --investiu: #E9A21B; --investiu-texto: #A86E06; --investiu-soft: #FBF1DC;
+  color-scheme: light;
+}
+/* a mesa cinza atrás das folhas na prévia */
+[data-tema="escuro"] .rel-previa { background: #0A1522; }
