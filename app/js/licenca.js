@@ -261,7 +261,11 @@ window.GS = window.GS || {};
         document.removeEventListener('visibilitychange', aoVoltar);
       },
     });
-    const titulo = t => { modal.el.querySelector('.modal-title').textContent = t; };
+    // cada tela começa com a janela de tamanho normal; só a do cartão se alarga (no computador)
+    const titulo = t => {
+      modal.el.querySelector('.modal-title').textContent = t;
+      modal.el.classList.remove('cartao-largo');
+    };
     const rodape = (html, um) => {
       modal.foot.className = `modal-foot${um ? ' um' : ''}`;
       modal.foot.innerHTML = html;
@@ -408,13 +412,38 @@ window.GS = window.GS || {};
       desmontar();
       pagAtual = null;
       titulo('Pague com cartão');
+      modal.el.classList.add('cartao-largo');
+      const valorTxt = preco(Math.round(sessao.valor * 100));
+      // No computador a janela tem duas colunas: o resumo ao lado e o formulário do Stripe. No celular
+      // o resumo some (fica só a faixa com o valor), como sempre foi (ver licenca.css).
       modal.body.innerHTML = `
-        <div class="cartao-valor"><span>GSCASH · 1 ano, à vista</span><b class="num">${preco(Math.round(sessao.valor * 100))}</b></div>
-        <div class="cartao-form" id="compraCartao"></div>
-        <div class="cartao-carregando"><span class="pix-giro" aria-hidden="true"></span>Carregando o formulário…</div>
-        <div class="compra-seguro">${icone('lock')}Os dados do cartão vão direto para o Stripe</div>`;
+        <div class="cartao-valor"><span>GSCASH · 1 ano, à vista</span><b class="num">${valorTxt}</b></div>
+        <div class="cartao-duas">
+          <aside class="cartao-lado">
+            <div class="compra-plano">
+              <div class="topo"><b>GSCASH · 1 ano</b></div>
+              <span class="preco num">${valorTxt}<small>por ano</small></span>
+              <ul>
+                <li>${icone('check')}Todos os recursos, sem limite de lançamentos</li>
+                <li>${icone('check')}Vale no navegador e no programa para Windows</li>
+                <li>${icone('check')}Ativa na hora, assim que o pagamento for aprovado</li>
+                <li>${icone('check')}Pagamento único, sem renovação automática</li>
+              </ul>
+            </div>
+            ${renovando
+              ? `<div class="compra-renova">${icone('clock')}<span>Sua licença vale até <b>${data(info.validade)}</b>. Com a renovação, passa a valer até <b>${data(novaValidade)}</b>.</span></div>`
+              : `<div class="compra-conta"><span>Para a conta</span><b>${esc(email)}</b></div>`}
+            <button type="button" class="btn btn-outline cartao-voltar" data-voltar-lado>Voltar</button>
+          </aside>
+          <div class="cartao-coluna">
+            <div class="cartao-form" id="compraCartao"></div>
+            <div class="cartao-carregando"><span class="pix-giro" aria-hidden="true"></span>Carregando o formulário…</div>
+            <div class="compra-seguro">${icone('lock')}Os dados do cartão vão direto para o Stripe</div>
+          </div>
+        </div>`;
       rodape('<button type="button" class="btn btn-outline" data-voltar>Voltar</button>', true);
       modal.foot.querySelector('[data-voltar]').addEventListener('click', mostrarResumo);
+      modal.body.querySelector('[data-voltar-lado]').addEventListener('click', mostrarResumo);
       const caixa = modal.body.querySelector('#compraCartao');
 
       let montado;

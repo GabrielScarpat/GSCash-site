@@ -200,6 +200,25 @@ details.pix-dobra[open] .pix-qr { margin-top: 12px; }
 .cartao-valor b { font-size: 18px; font-weight: 700; letter-spacing: -.02em; }
 .cartao-form:empty { display: none; }
 .cartao-carregando { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 280px; color: var(--muted); font-size: 14px; }
+/* cartão no computador: janela larga, com o resumo ao lado e o formulário do Stripe (js/licenca.js, mostrarCartao).
+   No celular e em janelas estreitas nada disso aparece: fica a faixa com o valor e o formulário, como antes. */
+.cartao-duas, .cartao-coluna { display: contents; }
+.cartao-lado { display: none; }
+.cartao-voltar { display: none; }
+@media (min-width: 900px) {
+  .modal.cartao-largo { max-width: 960px; }
+  .modal.cartao-largo .cartao-valor { display: none; }
+  .modal.cartao-largo .modal-foot { display: none; }  /* o "Voltar" passa para baixo do resumo: ganha altura para o formulário */
+  .modal.cartao-largo .modal-body { padding-bottom: 24px; }
+  .modal.cartao-largo .cartao-voltar { display: inline-flex; justify-self: start; }
+  .modal.cartao-largo .cartao-duas { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 28px; align-items: start; }
+  .modal.cartao-largo .cartao-lado { display: grid; gap: 14px; position: sticky; top: 0; }  /* o resumo fica à vista enquanto o formulário rola */
+  .modal.cartao-largo .cartao-coluna { display: grid; gap: 12px; min-width: 0; }
+  .modal.cartao-largo .compra-plano { padding: 24px; gap: 18px; }
+  .modal.cartao-largo .compra-plano .preco { font-size: 38px; }
+  .modal.cartao-largo .compra-plano ul { gap: 11px; }
+  .modal.cartao-largo .compra-seguro { margin-top: 0; }
+}
 .cartao-recusado .ic { background: #F4DCD6; color: var(--danger); }
 .cartao-analise .ic { background: #F6E6CF; color: #9A5B12; }
 .desafio-quadro { display: block; width: 100%; height: 440px; max-height: 60vh; border: 1px solid var(--line, #e3e0d8); border-radius: 10px; background: #fff; }
