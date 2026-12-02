@@ -47,6 +47,9 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="GSCASH · controle seus gastos sem planilha e sem complicação">
+<meta name="twitter:description" content="Gastos, cartões e faturas num lugar só. 12 dias grátis, sem cartão de crédito.">
+<meta name="twitter:image" content="https://gscash.com.br/compartilhar.jpg">
 <!-- ficha para o Google: quem é o GSCASH, logo, o que o app faz e quanto custa -->
 <script type="application/ld+json">
 {
@@ -58,23 +61,43 @@
       "name": "GSCASH",
       "url": "https://gscash.com.br/",
       "logo": "https://gscash.com.br/logo-512.png",
-      "email": "suporte@gscash.com.br"
+      "email": "suporte@gscash.com.br",
+      "description": "Aplicativo brasileiro de controle de gastos pessoais, para iPhone, navegador e Windows.",
+      "foundingLocation": { "@type": "Country", "name": "Brasil" },
+      "address": { "@type": "PostalAddress", "addressCountry": "BR" },
+      "areaServed": { "@type": "Country", "name": "Brasil" },
+      "knowsLanguage": "pt-BR",
+      "contactPoint": { "@type": "ContactPoint", "contactType": "customer support", "email": "suporte@gscash.com.br", "availableLanguage": "pt-BR", "areaServed": "BR" },
+      "sameAs": [
+        "https://www.tiktok.com/@gscash.br",
+        "https://apps.apple.com/br/app/gscash-controle-de-gastos/id6827657035"
+      ]
     },
     {
       "@type": "WebSite",
+      "@id": "https://gscash.com.br/#site",
       "name": "GSCASH",
       "url": "https://gscash.com.br/",
+      "inLanguage": "pt-BR",
       "publisher": { "@id": "https://gscash.com.br/#org" }
     },
     {
       "@type": "SoftwareApplication",
+      "@id": "https://gscash.com.br/#app",
       "name": "GSCASH",
-      "description": "Controle de gastos pessoais: gastos, carteiras, faturas do cartão, categorias e relatórios.",
+      "alternateName": "GSCASH Controle de Gastos",
+      "description": "Controle de gastos pessoais: gastos, carteiras, faturas do cartão, categorias e relatórios. Importa extratos de 11 bancos.",
       "applicationCategory": "FinanceApplication",
       "operatingSystem": "iOS, Windows, Web",
       "url": "https://gscash.com.br/",
+      "installUrl": "https://apps.apple.com/br/app/gscash-controle-de-gastos/id6827657035",
       "inLanguage": "pt-BR",
-      "offers": { "@type": "Offer", "price": "50.00", "priceCurrency": "BRL" },
+      "availableLanguage": "pt-BR",
+      "countriesSupported": "BR",
+      "offers": [
+        { "@type": "Offer", "name": "Licença de 1 ano (navegador e Windows)", "price": "50.00", "priceCurrency": "BRL", "url": "https://gscash.com.br/", "availability": "https://schema.org/InStock" },
+        { "@type": "Offer", "name": "Licença de 1 ano (app do iPhone, pela App Store)", "price": "59.90", "priceCurrency": "BRL", "url": "https://apps.apple.com/br/app/gscash-controle-de-gastos/id6827657035", "availability": "https://schema.org/InStock" }
+      ],
       "publisher": { "@id": "https://gscash.com.br/#org" }
     },
     {
@@ -109,7 +132,7 @@
   ]
 }
 </script>
-<link rel="stylesheet" href="app/css/fonts.css?v=c27e53b">
+<link rel="stylesheet" href="app/css/fonts.css?v=f68b35f">
 <link rel="preload" as="image" href="tela-painel.webp" type="image/webp">
 <style>
   /* Página inicial do GSCASH (aprovada no Figma em 27/11/2026, arquivo "Landing page nova").
@@ -559,14 +582,28 @@
     </div>
   </section>
 
-  <!-- 8 · Dúvidas frequentes (as mesmas perguntas estão na ficha do Google, no topo: mudou aqui, muda lá) -->
+  <!-- 8 · Dúvidas frequentes. O texto fica direto no HTML (robôs que não rodam JavaScript também leem).
+       As mesmas perguntas estão na ficha do Google (FAQPage, no topo): mudou aqui, muda lá. -->
   <section id="duvidas" class="duvidas brilho dir">
     <div class="faixa">
       <div class="cab">
         <p class="rotulo surge">Dúvidas</p>
         <h2 class="surge d1">Dúvidas frequentes</h2>
       </div>
-      <div class="lista-duvidas surge d2" id="listaDuvidas"></div>
+      <div class="lista-duvidas surge d2" id="listaDuvidas">
+        <details><summary>O que acontece depois dos 12 dias grátis?<svg class="i" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary><p>Nada some. Sem a licença, o GSCASH fica só para consulta: você vê tudo o que lançou e gera relatórios, mas não lança nada novo. Ative a licença quando quiser e continue de onde parou.</p></details>
+        <details><summary>O GSCASH se conecta ao meu banco?<svg class="i" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary><p>Não. Ele nunca pede a senha do banco nem mexe na sua conta bancária. Você lança cada gasto em poucos segundos ou importa o extrato que o banco fornece, em PDF, OFX, CSV ou planilha do Excel. Antes de salvar, você revisa cada lançamento.</p></details>
+        <details><summary>Quais bancos o importador lê?<svg class="i" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary><p>Os extratos em PDF do Banco do Brasil, Itaú, Bradesco, Santander, Nubank, Inter, Mercado Pago, PicPay, BTG e Sicoob. De qualquer outro banco, use o arquivo OFX ou CSV, que quase todos oferecem.</p></details>
+        <details><summary>Funciona no celular?<svg class="i" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary><p>Sim. No iPhone, baixe o app na App Store. Em qualquer celular, dá para usar pelo navegador, sem instalar nada. É a mesma conta do computador: lançou no celular, aparece no computador.</p></details>
+        <details><summary>Posso usar em mais de um aparelho?<svg class="i" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary><p>Sim, em quantos quiser, com a mesma conta e a mesma licença. Também dá para deixar mais de uma conta entrada no mesmo aparelho e trocar entre elas pelo menu da conta, sem digitar a senha de novo.</p></details>
+        <details><summary>Meus dados estão seguros?<svg class="i" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary><p>Seus dados ficam guardados na sua conta, em servidores no Brasil, e cada conta só enxerga os próprios dados. A conexão é protegida e você pode ligar a verificação em duas etapas nas Configurações.</p></details>
+        <details><summary>Perdi o celular com a verificação em duas etapas. E agora?<svg class="i" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary><p>Na hora de entrar, use um dos códigos de recuperação que o GSCASH mostrou quando você ligou a verificação. Sem os códigos, escreva para suporte@gscash.com.br a partir do e-mail da conta.</p></details>
+        <details><summary>A licença renova sozinha?<svg class="i" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary><p>Não. A licença vale um ano e não existe cobrança automática. Para renovar, é só comprar de novo dentro do GSCASH, e o novo ano soma ao tempo que ainda restava.</p></details>
+        <details><summary>Como faço o pagamento?<svg class="i" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary><p>Dentro do próprio GSCASH. No navegador e no Windows, por Pix ou cartão de crédito à vista. No app do iPhone, pela App Store. A licença ativa assim que o pagamento é aprovado e vale em todos os aparelhos em que você entrar com a mesma conta.</p></details>
+        <details><summary>Como funciona o Indique e ganhe?<svg class="i" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary><p>Envie o seu link, que fica em Configurações. Quando 5 amigos criarem a conta por ele e lançarem o primeiro gasto, você ganha 6 meses de licença grátis. O prêmio vale uma vez por conta.</p></details>
+        <details><summary>Posso usar em outra moeda?<svg class="i" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary><p>Sim. Em Configurações &gt; Moeda, escolha a moeda em que você registra os gastos. Os valores não são convertidos, só aparecem na moeda escolhida. A licença continua sendo paga em real.</p></details>
+        <details><summary>Como baixo meus dados ou excluo minha conta?<svg class="i" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary><p>Em Configurações, toque em Baixar meus dados: vem uma planilha do Excel com tudo o que você guardou, mesmo sem licença. Para excluir a conta, use Excluir minha conta, no fim de Configurações. Antes de confirmar, o GSCASH oferece a mesma planilha.</p></details>
+      </div>
     </div>
   </section>
 
@@ -598,6 +635,7 @@
   <div class="faixa">
     <span>© GSCASH · controle de gastos</span>
     <span class="links">
+      <a href="sobre">Sobre</a>
       <a href="privacidade">Política de privacidade</a>
       <a href="termos">Termos de uso</a>
       <a href="mailto:suporte@gscash.com.br">suporte@gscash.com.br</a>
@@ -607,18 +645,6 @@
 
 <div class="barra" id="barra"><a class="btn btn-claro" href="app/entrar#criar">Começar grátis</a></div>
 
-<script>
-  // dúvidas: o texto vem da ficha do Google (FAQPage, no topo), para as duas nunca ficarem diferentes
-  (function () {
-    const lista = document.getElementById('listaDuvidas');
-    const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-    try {
-      const dados = JSON.parse(document.querySelector('script[type="application/ld+json"]').textContent);
-      const faq = dados['@graph'].find(n => n['@type'] === 'FAQPage').mainEntity;
-      lista.innerHTML = faq.map(q => `<details><summary>${esc(q.name)}<svg class="i" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary><p>${esc(q.acceptedAnswer.text)}</p></details>`).join('');
-    } catch (e) { lista.closest('section').hidden = true; }
-  })();
-</script>
 <script>
   // animações: entradas suaves, celular fixo dos recursos, topo com linha e barra fixa do celular
   (function () {
@@ -661,7 +687,7 @@
     }
   })();
 </script>
-<script src="app/js/baixar.js?v=c27e53b"></script>
+<script src="app/js/baixar.js?v=f68b35f"></script>
 <script>
   // no iPhone e no iPad o botão do topo leva para a App Store; nos outros aparelhos, para o instalador do Windows
   (function () {
