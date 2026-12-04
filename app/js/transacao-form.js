@@ -606,7 +606,7 @@ window.GS = window.GS || {};
         }
         modal.fechar();
         GS.notificarMudanca();
-        // primeiro lançamento salvo no app instalado: convite para o lembrete das 19h (uma vez só)
+        // primeiro lançamento salvo no app instalado: convite para o lembrete diário (uma vez só)
         if (!editando && GS.lembrete && GS.lembrete.convidar) GS.lembrete.convidar();
         // depois de 7 dias com lançamentos: pede a avaliação na loja
         if (!editando && GS.avaliacao) GS.avaliacao.pedir('lancou');

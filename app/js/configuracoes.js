@@ -318,7 +318,7 @@
 
   /* ---------- Lembrete diário (chave direto na linha) ---------- */
 
-  const TEXTO_LEMBRETE = 'Às 19h, se ainda não lançou nada no dia';
+  const TEXTO_LEMBRETE = 'À noite, se ainda não lançou nada no dia';
 
   async function desenharLembrete() {
     if (!GS.lembrete || !GS.lembrete.visivel()) return;
@@ -385,6 +385,12 @@
   // (pelo navegador); o tour. Só aparece o que vale para este aparelho.
   function desenharAplicativo() {
     const linhas = [];
+    // iPhone com iOS 17 ou mais novo: como colocar os widgets (js/widgets-ios.js)
+    const C = window.Capacitor;
+    const iosVersao = (navigator.userAgent.match(/OS (\d+)_/) || [])[1] | 0;
+    if (GS.nativo && C && C.getPlatform && C.getPlatform() === 'ios' && C.isPluginAvailable && C.isPluginAvailable('Widgets') && iosVersao >= 17) {
+      linhas.push(`<button type="button" class="cfg-item" data-widgets>${linhaHtml('widgets', 'Widgets na tela inicial', seta('<span class="cfg-novo">novo</span>'))}</button>`);
+    }
     if (GS.importar) linhas.push(`<button type="button" class="cfg-item" data-importar>${linhaHtml('subir', 'Importar extrato ou planilha', seta())}</button>`);
     if (GS.baixar && GS.baixar.disponivel()) {
       linhas.push(`<a class="cfg-item" href="${GS.baixar.url}" data-baixar>${linhaHtml('computador', 'GSCASH para Windows', `<span class="dir">${icone('download')}</span>`, 'Mesma conta, direto da área de trabalho')}</a>`);
@@ -398,6 +404,7 @@
   }
 
   $('aplicativo').addEventListener('click', e => {
+    if (e.target.closest('[data-widgets]')) return GS.widgetsIos && GS.widgetsIos.comoAdicionar();
     if (e.target.closest('[data-importar]')) return GS.importar.abrir();
     if (e.target.closest('[data-instalar-app]')) return GS.instalar.abrir();
     if (e.target.closest('[data-tour]')) return GS.abrirTour();

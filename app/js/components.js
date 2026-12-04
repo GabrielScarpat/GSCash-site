@@ -1267,14 +1267,15 @@ window.GS = window.GS || {};
       botao: true,
       nomeSoNaAberta: true,
     })).then(() => {
-      // a página já abriu com uma janela (o tour, por exemplo): a barra começa escondida
-      if (document.querySelector('.modal-backdrop')) nativa.ocultar({ oculta: true }).catch(() => {});
+      // a página já abriu com uma janela (o tour, por exemplo) ou com a abertura animada: a barra começa escondida
+      if (document.querySelector('.modal-backdrop, .abertura')) nativa.ocultar({ oculta: true }).catch(() => {});
     }).catch(() => raiz.classList.remove('barra-nativa'));   // sem a barra nativa, a de HTML volta
 
-    // janela aberta na página (Nova transação, confirmações...): a barra nativa sai da frente
+    // janela aberta na página (Nova transação, confirmações...) ou a abertura animada (js/abertura.js):
+    // a barra nativa sai da frente
     let aberta = false;
     new MutationObserver(() => {
-      const agora = !!document.querySelector('.modal-backdrop');
+      const agora = !!document.querySelector('.modal-backdrop, .abertura');
       if (agora === aberta) return;
       aberta = agora;
       nativa.ocultar({ oculta: agora }).catch(() => {});
@@ -1388,6 +1389,14 @@ window.GS = window.GS || {};
       b.addEventListener('click', () => GS.abrirFormTransacao()));
     document.querySelectorAll('[data-acao="transferir"]').forEach(b =>
       b.addEventListener('click', () => GS.abrirFormTransferencia()));
+
+    // app do iPhone: resumo para os widgets e toques vindos deles (js/widgets-ios.js)
+    const C = window.Capacitor;
+    if (GS.nativo && C && C.getPlatform && C.getPlatform() === 'ios') {
+      const s = document.createElement('script');
+      s.src = 'js/widgets-ios.js';
+      document.body.appendChild(s);
+    }
 
     // carrega as preferências (ex.: valores ocultos, moeda) e a licença antes do primeiro desenho
     const preparar = Promise.all([

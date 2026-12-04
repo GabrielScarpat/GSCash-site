@@ -1,6 +1,6 @@
 /* =========================================================
-   GSCASH — lembrete diário às 19h (notificação no celular ou no navegador)
-   Quem manda é o servidor (Edge Function "lembrete"): às 19h de Brasília, se a
+   GSCASH: lembrete diário à noite (notificação no celular ou no navegador)
+   Quem manda é o servidor (Edge Function "lembrete"): entre 18h30 e 20h de Brasília (o horário muda a cada dia), se a
    pessoa ainda não lançou nada no dia. Aqui ficam a chave em Configurações ›
    Notificações, a folha do lembrete, o convite depois do primeiro gasto (app instalado)
    e o service worker (sw.js).
@@ -18,7 +18,7 @@ window.GS = window.GS || {};
   const temPush = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && window.isSecureContext;
   // no navegador: notificação enviada pelo servidor (Web Push)
   const pushDaWeb = temPush && !GS.noDesktop && !GS.nativo;
-  // no app do iPhone: o próprio celular agenda as notificações das 19h (LocalNotifications)
+  // no app do iPhone: o próprio celular agenda as notificações da noite (LocalNotifications)
   const suportado = pushDaWeb || GS.nativo;
   // no iPhone pelo Safari não dá, mas o item aparece para explicar e levar à instalação
   const visivel = () => !GS.noDesktop && (suportado || (ehIos && !instalado()));
@@ -70,24 +70,32 @@ window.GS = window.GS || {};
   }
 
   /* ---------- app do iPhone: notificações agendadas no próprio celular ----------
-     Ficam agendadas as 19h dos próximos 14 dias; a cada vez que o app é aberto ou
+     Ficam agendadas as dos próximos 14 dias, cada uma num horário entre 18h30 e 20h; a cada vez que o app é aberto ou
      sai da tela, a lista é refeita. Se já houve lançamento hoje, a de hoje sai da lista
-     (como o servidor faz no navegador). Quem passar 14 dias sem abrir para de receber. */
+     (como o servidor faz no navegador). Quem passar 14 dias sem abrir para de receber.
+     Cada dia leva um texto diferente (js/lembrete-textos.js): o mesmo não se repete em 14 dias. */
 
   const LN = GS.nativo ? window.Capacitor.registerPlugin('LocalNotifications') : null;
   const LIGADO_AQUI = 'gscash:lembrete-app';
   const ID_BASE = 1900;
   const DIAS = 14;
-  const TITULO = 'Lançou seus gastos de hoje?';
-  const CORPO = 'Toque para anotar em segundos.';
+  // a lista de textos é um módulo (o servidor usa uma cópia dela): carregada só quando for agendar
+  const URL_TEXTOS = new URL('lembrete-textos.js', (document.currentScript && document.currentScript.src) || location.href).href;
+  const PADRAO = { titulo: 'Lançou seus gastos de hoje?', texto: 'Toque para anotar em segundos.' };
+  const isoDe = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-  async function lancouHoje() {
+  // quantos dias desde o último lançamento: 0 = lançou hoje; null = nunca lançou (ou sem dados)
+  async function diasDesdeOUltimo() {
     try {
+      const ultimo = Math.max(0, ...(await GS.api.listarTransacoes()).map(t => t.criadoEm || 0));
+      if (!ultimo) return null;
       const h = new Date();
-      const inicio = new Date(h.getFullYear(), h.getMonth(), h.getDate()).getTime();
-      return (await GS.api.listarTransacoes()).some(t => t.criadoEm >= inicio);
+      const hoje = new Date(h.getFullYear(), h.getMonth(), h.getDate());
+      const u = new Date(ultimo);
+      const dia = new Date(u.getFullYear(), u.getMonth(), u.getDate());
+      return Math.max(0, Math.round((hoje - dia) / 864e5));
     } catch (e) {
-      return false;
+      return null;
     }
   }
 
@@ -97,14 +105,24 @@ window.GS = window.GS || {};
     if (nossas.length) await LN.cancel({ notifications: nossas.map(n => ({ id: n.id })) });
     if (ler(LIGADO_AQUI) !== '1') return;
     const agora = new Date();
-    const pularHoje = await lancouHoje();
+    const semLancar = await diasDesdeOUltimo();
+    const pularHoje = semLancar === 0;
+    const textos = await import(URL_TEXTOS).catch(() => null);
+    const escolher = textos && textos.escolherLembrete;
+    const semente = (GS.usuario && GS.usuario.id) || '';
     const lista = [];
     for (let i = 0; i < DIAS; i++) {
-      const at = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate() + i, 19, 0, 0);
+      const diaDoAviso = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate() + i);
+      const { hora, minuto } = textos ? textos.horarioDoLembrete({ dia: isoDe(diaDoAviso), semente }) : { hora: 19, minuto: 0 };
+      const at = new Date(diaDoAviso.getFullYear(), diaDoAviso.getMonth(), diaDoAviso.getDate(), hora, minuto, 0);
       if (at <= agora || (i === 0 && pularHoje)) continue;
+      // no dia i, quem não lançar até lá estará há (semLancar + i) dias sem lançar.
+      // Quem nunca lançou não recebe os textos de "voltar" (ainda não foi embora)
+      const sem = semLancar === null ? 0 : semLancar + i;
+      const t = escolher ? escolher({ dia: isoDe(at), diasSemLancar: sem, semente }) : PADRAO;
       // Android: isExactNotification false = alarme aproximado (pode atrasar alguns minutos). Sem isso o plugin abre a tela
       // "Alarmes e lembretes" do sistema a cada vez que o app abre, e o app não declara a permissão de alarme exato
-      lista.push({ id: ID_BASE + i, title: TITULO, body: CORPO, schedule: { at, allowWhileIdle: true }, isExactNotification: false, extra: { novo: 1 } });
+      lista.push({ id: ID_BASE + i, title: t.titulo, body: t.texto, schedule: { at, allowWhileIdle: true }, isExactNotification: false, extra: { novo: 1, texto: t.id || 'padrao' } });
     }
     if (lista.length) await LN.schedule({ notifications: lista });
   }
@@ -156,14 +174,14 @@ window.GS = window.GS || {};
      ligar/desligar das Configurações e os avisos de "bloqueado" e "instale o app". Antes do
      pedido de permissão do sistema, mostra o benefício e uma prévia da notificação de verdade. */
 
-  const EXPLICA = 'Um lembrete por dia, às 19h. Se você já lançou algo no dia, ele não chega.';
-  const AVISO_LIGADO = () => (GS.nativo ? 'Lembrete ligado: todo dia às 19h.' : 'Lembrete ligado. Mandamos uma notificação de teste.');
+  const EXPLICA = 'Um lembrete por dia, à noite, entre 18h30 e 20h. Se você já lançou algo no dia, ele não chega.';
+  const AVISO_LIGADO = () => (GS.nativo ? 'Lembrete ligado: todo dia à noite.' : 'Lembrete ligado. Mandamos uma notificação de teste.');
 
   const previa = () => `
     <div class="lem-notif" aria-hidden="true">
       <span class="lem-icone-app"><i></i></span>
       <span class="lem-notif-txt"><span class="lem-notif-topo"><small class="app">GSCASH</small><small>19:00</small></span>
-        <b>${esc(TITULO)}</b><span>${esc(CORPO)}</span></span>
+        <b>${esc(PADRAO.titulo)}</b><span>${esc(PADRAO.texto)}</span></span>
     </div>`;
 
   function abrirJanela({ convite = false } = {}) {
@@ -243,7 +261,7 @@ window.GS = window.GS || {};
 
     function ligadoTela() {
       pintar({
-        h2: 'Lembrete diário', texto: 'Todo dia às 19h, neste aparelho. Se você já lançou algo no dia, ele não chega.',
+        h2: 'Lembrete diário', texto: 'Todo dia à noite, entre 18h30 e 20h, neste aparelho. Se você já lançou algo no dia, ele não chega.',
         extra: `<div class="lem-ligado">${icone('check')}Ligado</div>${previa()}`,
         acao: { texto: 'Fechar', aoTocar: () => modal.fechar() },
         link: {

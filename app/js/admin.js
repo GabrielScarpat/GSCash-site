@@ -348,7 +348,7 @@
         <div><dt>Última vez</dt><dd>${c.ultimo_uso ? quando(c.ultimo_uso) : 'Ainda não lançou'}</dd></div>
         <div><dt>Lançamentos</dt><dd>${c.lancamentos}</dd></div>
         <div><dt>Importou extrato</dt><dd>${c.importou ? 'Sim' : 'Não'}</dd></div>
-        <div><dt>Lembrete das 19h</dt><dd>${c.lembrete ? 'Sim' : 'Não'}</dd></div>
+        <div><dt>Lembrete diário</dt><dd>${c.lembrete ? 'Sim' : 'Não'}</dd></div>
         <div><dt>Duas etapas</dt><dd>${c.duas_etapas ? 'Sim' : 'Não'}</dd></div>
         <div><dt>Licença</dt><dd>${situacao(c)}${c.validade ? ` <span class="muted">até ${dataCurta(c.validade)}</span>` : ''}</dd></div>
       </dl>
@@ -573,7 +573,7 @@
   function desenharUsos() {
     const u = met.uso;
     const L = [['extrato', 'Importaram extrato', u.importaram], ['cartao', 'Cartão de crédito', u.cartao], ['repetir', 'Contas recorrentes', u.recorrentes],
-      ['trending', 'Investimentos', u.investimentos], ['sino', 'Lembrete das 19h', u.lembrete], ['presente', 'Indicaram amigos', u.indicaram]];
+      ['trending', 'Investimentos', u.investimentos], ['sino', 'Lembrete diário', u.lembrete], ['presente', 'Indicaram amigos', u.indicaram]];
     $('#usos').innerHTML = u.ativos ? L.sort((a, b) => b[2] - a[2]).map(([i, n, v]) => `
       <div class="adm-uso-l">${ic(i)}<span>${n}</span><b>${v} <small>· ${pctTxt(v, u.ativos)}</small></b><div class="bar2"><span style="width:${(v / u.ativos) * 100}%"></span></div></div>`).join('')
       : '<p class="adm-vazio-graf">Ninguém lançou nada nos últimos 30 dias.</p>';

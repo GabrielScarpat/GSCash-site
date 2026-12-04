@@ -1,44 +1,39 @@
-/* GSCASH — tela de abertura do app de computador (js/abertura.js)
-   (parte do estilos.css; a ordem dos @import importa) */
+/* GSCASH — tela de abertura (js/abertura.js)
+   (parte do estilos.css; a ordem dos @import importa)
+
+   O primeiro quadro é a tela fixa do iPhone (celular/ios/App/App/Assets.xcassets/Splash.imageset):
+   fundo azul da marca e o símbolo creme no centro. Lá a imagem quadrada preenche a tela, então o
+   símbolo mede 11,27% do lado maior da tela; aqui o SVG (o desenho ocupa 196 de 256) fica com
+   14,72% do lado maior para cair no mesmo tamanho e no mesmo lugar. */
 
 .abertura {
   position: fixed;
   inset: 0;
   z-index: 1000;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 22px;
-  background: var(--primary);
-  color: var(--bg);
-  transition: opacity .35s ease;
+  display: grid;
+  place-items: center;
+  background: #1D3A5E;
+  color: #F3EFE4;
+  transition: opacity .3s ease;
 }
-
 .abertura.saindo { opacity: 0; pointer-events: none; }
 
-.abertura-marca {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 18px;
-  font-size: 44px;
+.abertura-marca { display: flex; align-items: center; }
+/* a moeda fica na frente do nome: enquanto ela desliza, o nome sai de trás dela */
+.abertura-marca svg { position: relative; z-index: 1; width: 14.72vmax; height: 14.72vmax; flex: none; overflow: visible; }
+
+/* o nome já ocupa o lugar dele, invisível: a animação revela da esquerda para a direita */
+.abertura-nome {
+  margin-left: 1.4vmax;
+  font-size: 4.4vmax;
   font-weight: 700;
-  letter-spacing: -.01em;
+  letter-spacing: -.02em;
+  white-space: nowrap;
+  opacity: 0;
 }
 
-.abertura-marca svg { width: 104px; height: 104px; }
-
-/* as duas metades da moeda vão e voltam: o que entra e o que sai */
-.abertura-marca .metade-cima { animation: abertura-cima 1.6s ease-in-out infinite; }
-.abertura-marca .metade-baixo { animation: abertura-baixo 1.6s ease-in-out infinite; }
-
-@keyframes abertura-cima { 50% { transform: translateX(12px); } }
-@keyframes abertura-baixo { 50% { transform: translateX(-12px); } }
-
-.abertura-msg { font-size: 14px; opacity: .7; }
-
-@media (prefers-reduced-motion: reduce) {
-  .abertura-marca .metade-cima,
-  .abertura-marca .metade-baixo { animation: none; }
+/* no computador a janela é larga: tamanhos fixos, como no protótipo */
+@media (min-width: 900px) {
+  .abertura-marca svg { width: 128px; height: 128px; }
+  .abertura-nome { margin-left: 16px; font-size: 44px; }
 }
