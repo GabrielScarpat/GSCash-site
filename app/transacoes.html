@@ -14,12 +14,12 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="GSCASH">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <script src="js/tema.js?v=e48168c"></script>
-  <link rel="stylesheet" href="css/fonts.css?v=e48168c">
-  <link rel="stylesheet" href="css/estilos.css?v=e48168c">
-  <script src="js/vendor/capacitor.js?v=e48168c"></script>
-  <script src="js/vendor/supabase.js?v=e48168c"></script>
-  <script src="js/supabase.js?v=e48168c"></script>
+  <script src="js/tema.js?v=5459bfb"></script>
+  <link rel="stylesheet" href="css/fonts.css?v=5459bfb">
+  <link rel="stylesheet" href="css/estilos.css?v=5459bfb">
+  <script src="js/vendor/capacitor.js?v=5459bfb"></script>
+  <script src="js/vendor/supabase.js?v=5459bfb"></script>
+  <script src="js/supabase.js?v=5459bfb"></script>
 </head>
 <body>
 
@@ -51,6 +51,23 @@
       <button type="button" class="btn btn-outline" id="importar"><span data-icon="subir"></span>Importar</button>
     </div>
 
+    <div class="period">
+      <div class="segmented" id="periodoCaixa" role="group" aria-label="Período">
+        <button type="button" data-modo="hoje">Hoje</button>
+        <button type="button" data-modo="7d">7 dias</button>
+        <button type="button" data-modo="30d">30 dias</button>
+        <button type="button" data-modo="mes">Mês</button>
+        <button type="button" data-modo="ano">Ano</button>
+        <button type="button" data-modo="custom"><span data-icon="calendar"></span>Personalizado</button>
+        <button type="button" data-modo="tudo">Tudo</button>
+      </div>
+      <div class="period-nav">
+        <button type="button" class="nav-arrow" id="periodoAnterior" aria-label="Período anterior"><span data-icon="chevron-left"></span></button>
+        <span class="period-label" id="periodoRotulo" aria-live="polite"></span>
+        <button type="button" class="nav-arrow" id="periodoProximo" aria-label="Próximo período"><span data-icon="chevron-right"></span></button>
+      </div>
+    </div>
+
     <section class="card filters" aria-label="Filtros">
       <div class="field filter-search">
         <label for="busca">Buscar</label>
@@ -61,7 +78,6 @@
       </div>
       <div class="field"><span class="field-label">Categoria</span><div id="filtroCategoria"></div></div>
       <div class="field"><span class="field-label">Carteira</span><div id="filtroCarteira"></div></div>
-      <div class="field"><span class="field-label">Mês</span><div id="filtroMes"></div></div>
     </section>
 
     <section class="card tx-card">
@@ -72,28 +88,28 @@
   </div>
 </main>
 
-<script src="js/data.js?v=e48168c"></script>
-<script src="js/core.js?v=e48168c"></script>
-<script src="js/components.js?v=e48168c"></script>
-<script src="js/widgets.js?v=e48168c"></script>
-<script src="js/carteira-form.js?v=e48168c"></script>
-<script src="js/boas-vindas.js?v=e48168c"></script>
-<script src="js/transacao-form.js?v=e48168c"></script>
-<script src="js/transferencia-form.js?v=e48168c"></script>
-<script src="js/licenca.js?v=e48168c"></script>
-<script src="js/avisos-app.js?v=e48168c"></script>
-<script src="js/compra-loja.js?v=e48168c"></script>
-<script src="js/baixar.js?v=e48168c"></script>
-<script src="js/atualizacao.js?v=e48168c"></script>
-<script src="js/instalar.js?v=e48168c"></script>
-<script src="js/lembrete.js?v=e48168c"></script>
-<script src="js/avaliacao.js?v=e48168c"></script>
-<script src="js/indices.js?v=e48168c"></script>
-<script src="js/investimento-form.js?v=e48168c"></script>
-<script src="js/importar.js?v=e48168c"></script>
-<script src="js/baixar-dados.js?v=e48168c"></script>
-<script src="js/excluir-conta.js?v=e48168c"></script>
-<script src="js/duas-etapas.js?v=e48168c"></script>
-<script src="js/transacoes.js?v=e48168c"></script>
+<script src="js/data.js?v=5459bfb"></script>
+<script src="js/core.js?v=5459bfb"></script>
+<script src="js/components.js?v=5459bfb"></script>
+<script src="js/widgets.js?v=5459bfb"></script>
+<script src="js/carteira-form.js?v=5459bfb"></script>
+<script src="js/boas-vindas.js?v=5459bfb"></script>
+<script src="js/transacao-form.js?v=5459bfb"></script>
+<script src="js/transferencia-form.js?v=5459bfb"></script>
+<script src="js/licenca.js?v=5459bfb"></script>
+<script src="js/avisos-app.js?v=5459bfb"></script>
+<script src="js/compra-loja.js?v=5459bfb"></script>
+<script src="js/baixar.js?v=5459bfb"></script>
+<script src="js/atualizacao.js?v=5459bfb"></script>
+<script src="js/instalar.js?v=5459bfb"></script>
+<script src="js/lembrete.js?v=5459bfb"></script>
+<script src="js/avaliacao.js?v=5459bfb"></script>
+<script src="js/indices.js?v=5459bfb"></script>
+<script src="js/investimento-form.js?v=5459bfb"></script>
+<script src="js/importar.js?v=5459bfb"></script>
+<script src="js/baixar-dados.js?v=5459bfb"></script>
+<script src="js/excluir-conta.js?v=5459bfb"></script>
+<script src="js/duas-etapas.js?v=5459bfb"></script>
+<script src="js/transacoes.js?v=5459bfb"></script>
 </body>
 </html>

@@ -3,6 +3,12 @@
    Visual aprovado no Figma em 04/12/2026 ("GSCASH · Modo escuro", página Aviso de novidades). */
 
 .modal.novidade { max-width: 420px; }
+/* no celular a folha encosta embaixo e nas laterais (as outras janelas baixas ficam soltas das bordas) */
+@media (max-width: 640px) {
+  .modal.novidade:not(.lg) { width: 100%; max-width: none; margin: 0; border-radius: 34px 34px 0 0;
+    max-height: calc(100dvh - 28px - env(safe-area-inset-top)); }
+  .modal.novidade:not(.lg) .modal-foot { padding-bottom: calc(12px + env(safe-area-inset-bottom)); border-radius: 0; }
+}
 /* o título da janela fica só para leitores de tela: quem vê, vê o título grande embaixo da figura */
 .modal.novidade .modal-head { justify-content: flex-end; padding-bottom: 0; }
 .modal.novidade .modal-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

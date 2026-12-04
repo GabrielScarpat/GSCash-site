@@ -1232,6 +1232,7 @@ window.GS = window.GS || {};
     const C = window.Capacitor;
     if (!GS.nativo || !C || C.getPlatform() !== 'ios' || !C.isPluginAvailable || !C.isPluginAvailable('BarraNativa')) return;
     const nativa = C.registerPlugin('BarraNativa');
+    const tampada = () => !!document.querySelector('.modal-backdrop, .abertura');
     const raiz = document.documentElement;
     raiz.classList.add('barra-nativa');
     // claro, escuro ou automático (js/tema.js): a barra, o "+" e a barra de status do iPhone seguem a página
@@ -1266,16 +1267,18 @@ window.GS = window.GS || {};
       menu: { id: 'mais', aberta: naExtra ? pagina : null, itens: menu.map((x, i) => ({ id: x.id, titulo: x.titulo, subtitulo: x.subtitulo, imagem: imagens[abasNativas.length + i], icones: x.icones })) },
       botao: true,
       nomeSoNaAberta: true,
+      // abertura animada ou janela na tela: a barra já nasce escondida (mostrar e esconder depois fazia piscar)
+      oculta: tampada(),
     })).then(() => {
-      // a página já abriu com uma janela (o tour, por exemplo) ou com a abertura animada: a barra começa escondida
-      if (document.querySelector('.modal-backdrop, .abertura')) nativa.ocultar({ oculta: true }).catch(() => {});
+      // abriu uma janela enquanto a barra era montada
+      if (tampada()) nativa.ocultar({ oculta: true }).catch(() => {});
     }).catch(() => raiz.classList.remove('barra-nativa'));   // sem a barra nativa, a de HTML volta
 
     // janela aberta na página (Nova transação, confirmações...) ou a abertura animada (js/abertura.js):
     // a barra nativa sai da frente
-    let aberta = false;
+    let aberta = tampada();
     new MutationObserver(() => {
-      const agora = !!document.querySelector('.modal-backdrop, .abertura');
+      const agora = tampada();
       if (agora === aberta) return;
       aberta = agora;
       nativa.ocultar({ oculta: agora }).catch(() => {});
@@ -1373,6 +1376,113 @@ window.GS = window.GS || {};
       botoes[Number(escolhido.dataset.i)].click();   // o mesmo caminho do lápis/lixeira (inclusive a trava do só leitura)
     });
   });
+
+  /* ---------- Período (Painel e Transações) ----------
+     estado: { modo: 'hoje'|'7d'|'30d'|'mes'|'ano'|'custom', ref: Date, custom: { inicio, fim } } */
+  GS.periodo = {
+    limites(estado) {
+      const r = estado.ref;
+      switch (estado.modo) {
+        case 'hoje': return { inicio: r, fim: r };
+        case '7d': return { inicio: GS.somarDias(r, -6), fim: r };
+        case '30d': return { inicio: GS.somarDias(r, -29), fim: r };
+        case 'ano': return { inicio: new Date(r.getFullYear(), 0, 1), fim: new Date(r.getFullYear(), 11, 31) };
+        case 'custom': return estado.custom;
+        default: return { inicio: new Date(r.getFullYear(), r.getMonth(), 1), fim: new Date(r.getFullYear(), r.getMonth() + 1, 0) };
+      }
+    },
+    rotulo(estado, { inicio, fim }) {
+      if (estado.modo === 'mes') return GS.mesAno(inicio);
+      if (estado.modo === 'ano') return String(inicio.getFullYear());
+      if (GS.diasEntre(inicio, fim) === 0) return GS.dataMedia(inicio);
+      return inicio.getFullYear() === fim.getFullYear()
+        ? `${GS.dataCurta(inicio)} – ${GS.dataMedia(fim)}`
+        : `${GS.dataMedia(inicio)} – ${GS.dataMedia(fim)}`;
+    },
+    // setas: anda um período para trás (-1) ou para a frente (1)
+    mover(estado, direcao) {
+      const r = estado.ref;
+      switch (estado.modo) {
+        case 'hoje': estado.ref = GS.somarDias(r, direcao); break;
+        case '7d': estado.ref = GS.somarDias(r, 7 * direcao); break;
+        case '30d': estado.ref = GS.somarDias(r, 30 * direcao); break;
+        case 'ano': estado.ref = new Date(r.getFullYear() + direcao, r.getMonth(), 1); break;
+        case 'custom': {
+          const dias = GS.diasEntre(estado.custom.inicio, estado.custom.fim) + 1;
+          estado.custom = {
+            inicio: GS.somarDias(estado.custom.inicio, dias * direcao),
+            fim: GS.somarDias(estado.custom.fim, dias * direcao),
+          };
+          break;
+        }
+        default: estado.ref = new Date(r.getFullYear(), r.getMonth() + direcao, 1);
+      }
+    },
+    // dá para avançar até 12 meses à frente (o quanto as séries "Até eu cancelar" já estão gravadas)
+    noLimite(estado, p) {
+      const hoje = GS.hoje();
+      const limite = new Date(hoje.getFullYear(), hoje.getMonth() + 12, hoje.getDate());
+      return estado.modo === 'hoje' ? p.fim >= hoje : p.fim >= limite;
+    },
+    // janela "De / Até"; aplicar recebe { inicio, fim }
+    escolher(atual, aplicar) {
+      const corpo = el('div', 'row-2');
+      corpo.innerHTML = `
+        <div class="field"><span class="field-label">De</span><div data-slot="ini"></div></div>
+        <div class="field"><span class="field-label">Até</span><div data-slot="fim"></div></div>`;
+      const ini = GS.campoData(GS.isoData(atual.inicio));
+      const fim = GS.campoData(GS.isoData(atual.fim));
+      corpo.querySelector('[data-slot="ini"]').append(ini.el);
+      corpo.querySelector('[data-slot="fim"]').append(fim.el);
+
+      const modal = GS.abrirModal({
+        titulo: 'Período personalizado',
+        corpo,
+        tamanho: 'sm',
+        rodapeClasse: 'even',
+        rodape: `<button type="button" class="btn btn-outline" data-fechar>Cancelar</button>
+                 <button type="button" class="btn btn-primary" data-ok>${icone('check')}Aplicar</button>`,
+      });
+      modal.foot.querySelector('[data-ok]').addEventListener('click', () => {
+        let a = GS.parseData(ini.valor);
+        let b = GS.parseData(fim.valor);
+        if (a > b) [a, b] = [b, a];
+        modal.fechar();
+        aplicar({ inicio: a, fim: b });
+      });
+    },
+  };
+
+  /* Barra fina cinza dentro de uma fileira de opções que não cabe na tela: mostra que dá para rolar.
+     Também traz a opção marcada para a vista. Devolve a função que redesenha. */
+  GS.barraRolagem = function (fileira) {
+    const caixa = el('div', 'rolagem');
+    fileira.before(caixa);
+    const trilho = el('div', 'rolagem-trilho', '<i></i>');
+    trilho.setAttribute('aria-hidden', 'true');
+    caixa.append(fileira, trilho);
+    const pintar = () => {
+      const sobra = fileira.scrollWidth - fileira.clientWidth;
+      caixa.classList.toggle('rola', sobra > 1);
+      if (sobra <= 1) return;
+      const tamanho = fileira.clientWidth / fileira.scrollWidth * trilho.clientWidth;
+      const polegar = trilho.firstElementChild;
+      polegar.style.width = `${tamanho}px`;
+      polegar.style.transform = `translateX(${fileira.scrollLeft / sobra * (trilho.clientWidth - tamanho)}px)`;
+    };
+    fileira.addEventListener('scroll', pintar, { passive: true });
+    if (window.ResizeObserver) new ResizeObserver(pintar).observe(fileira);
+    if (document.fonts) document.fonts.ready.then(pintar);
+    return () => {
+      const marcada = fileira.querySelector('.active');
+      if (marcada) {
+        const m = marcada.getBoundingClientRect(), f = fileira.getBoundingClientRect();
+        if (m.left < f.left) fileira.scrollLeft -= f.left - m.left + 4;
+        else if (m.right > f.right) fileira.scrollLeft += m.right - f.right + 4;
+      }
+      pintar();
+    };
+  };
 
   GS.iniciarPagina = function (pagina, desenhar) {
     document.querySelectorAll('[data-icon]').forEach(s => { s.outerHTML = icone(s.dataset.icon); });

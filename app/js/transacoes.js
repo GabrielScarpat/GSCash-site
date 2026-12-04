@@ -1,6 +1,7 @@
 /* =========================================================
    GSCASH — Transações
-   Aceita filtros pela URL: ?categoria=ID&carteira=ID&mes=AAAA-MM
+   Aceita filtros pela URL: ?categoria=ID&carteira=ID&mes=AAAA-MM (ou mes=todos);
+   outros períodos: ?periodo=hoje|7d|30d|ano&ref=AAAA-MM-DD ou ?periodo=custom&de=...&ate=...
    (categoria aceita o id de uma categoria ou de uma subcategoria)
    ========================================================= */
 
@@ -10,11 +11,25 @@
   const POR_PAGINA = 8;
 
   const url = new URLSearchParams(location.search);
+  // período da tela: o mês atual, a não ser que o endereço peça outro
+  // (quem chega por uma categoria ou carteira, sem mês, vê tudo)
+  function periodoDaUrl() {
+    const dia = nome => (/^\d{4}-\d{2}-\d{2}$/.test(url.get(nome) || '') ? GS.parseData(url.get(nome)) : null);
+    const modo = url.get('periodo');
+    const mes = url.get('mes');
+    const base = { modo: 'mes', ref: GS.hoje(), custom: null };
+    if (modo === 'custom' && dia('de') && dia('ate')) return { ...base, modo, custom: { inicio: dia('de'), fim: dia('ate') } };
+    if (['hoje', '7d', '30d', 'ano'].includes(modo)) return { ...base, modo, ref: dia('ref') || GS.hoje() };
+    if (mes === 'todos' || (!mes && (url.has('categoria') || url.has('carteira')))) return { ...base, modo: 'tudo' };
+    if (/^\d{4}-\d{2}$/.test(mes || '')) return { ...base, ref: GS.parseData(mes + '-01') };
+    return base;
+  }
+
   const estado = {
     busca: '',
     categoria: url.get('categoria') || 'todas',
     carteira: url.get('carteira') || 'todas',
-    mes: url.get('mes') || (url.has('categoria') || url.has('carteira') ? 'todos' : GS.isoMes(GS.hoje())),
+    ...periodoDaUrl(),
     limite: POR_PAGINA,
   };
 
@@ -32,12 +47,10 @@
 
   const filtroCategoria = GS.criarSelect({ valor: estado.categoria, aoMudar: aoFiltrar('categoria'), rotuloAria: 'Filtrar por categoria', busca: true });
   const filtroCarteira = GS.criarSelect({ valor: estado.carteira, aoMudar: aoFiltrar('carteira'), rotuloAria: 'Filtrar por carteira' });
-  const filtroMes = GS.criarSelect({ valor: estado.mes, aoMudar: aoFiltrar('mes'), rotuloAria: 'Filtrar por mês' });
   $('filtroCategoria').append(filtroCategoria.el);
   $('filtroCarteira').append(filtroCarteira.el);
-  $('filtroMes').append(filtroMes.el);
 
-  // celular: só a busca fica à mostra; categoria, carteira e mês ficam atrás de "Filtros"
+  // celular: só a busca fica à mostra; categoria e carteira ficam atrás de "Filtros"
   // (o número diz quantos estão ligados). No computador o botão não aparece.
   const secaoFiltros = document.querySelector('.filters');
   const botaoFiltros = GS.el('button', 'btn btn-outline filtros-btn', `${GS.icone('filtro')}Filtros<span class="n" hidden></span>`);
@@ -48,7 +61,7 @@
     botaoFiltros.setAttribute('aria-expanded', String(secaoFiltros.classList.toggle('abertos')));
   });
   function contarFiltros() {
-    const n = [estado.categoria !== 'todas', estado.carteira !== 'todas', estado.mes !== GS.isoMes(GS.hoje())].filter(Boolean).length;
+    const n = [estado.categoria !== 'todas', estado.carteira !== 'todas'].filter(Boolean).length;
     const selo = botaoFiltros.querySelector('.n');
     selo.textContent = n;
     selo.hidden = !n;
@@ -64,7 +77,16 @@
     const p = new URLSearchParams();
     if (estado.categoria !== 'todas') p.set('categoria', estado.categoria);
     if (estado.carteira !== 'todas') p.set('carteira', estado.carteira);
-    if (estado.mes !== GS.isoMes(GS.hoje())) p.set('mes', estado.mes);
+    if (estado.modo === 'tudo') p.set('mes', 'todos');
+    else if (estado.modo === 'mes') {
+      if (GS.isoMes(estado.ref) !== GS.isoMes(GS.hoje())) p.set('mes', GS.isoMes(estado.ref));
+    } else {
+      p.set('periodo', estado.modo);
+      if (estado.modo === 'custom') {
+        p.set('de', GS.isoData(estado.custom.inicio));
+        p.set('ate', GS.isoData(estado.custom.fim));
+      } else p.set('ref', GS.isoData(estado.ref));
+    }
     history.replaceState(null, '', location.pathname + (p.toString() ? '?' + p : ''));
   }
 
@@ -82,17 +104,56 @@
       ...ctx.carteiras.map(c => ({ valor: c.id, rotulo: c.nome, cor: c.cor })),
     ], ctx.carteira.has(estado.carteira) ? estado.carteira : 'todas');
 
-    const meses = new Set(ctx.transacoes.map(t => t.data.slice(0, 7)));
-    meses.add(GS.isoMes(GS.hoje()));
-    if (estado.mes !== 'todos') meses.add(estado.mes);
-    filtroMes.definirOpcoes([
-      { valor: 'todos', rotulo: 'Todos os meses' },
-      ...[...meses].sort().reverse().map(m => ({ valor: m, rotulo: GS.mesAnoDeIso(m) })),
-    ], estado.mes);
-
     estado.categoria = filtroCategoria.valor;
     estado.carteira = filtroCarteira.valor;
     contarFiltros();
+  }
+
+  /* ---------- Período (o mesmo do Painel, com "Tudo" no fim) ---------- */
+
+  const rolagem = GS.barraRolagem($('periodoCaixa'));
+
+  function desenharPeriodo() {
+    $('periodoCaixa').querySelectorAll('button').forEach(b => {
+      const ativo = b.dataset.modo === estado.modo;
+      b.classList.toggle('active', ativo);
+      b.setAttribute('aria-pressed', ativo);
+    });
+    const tudo = estado.modo === 'tudo';
+    const p = tudo ? null : GS.periodo.limites(estado);
+    $('periodoRotulo').textContent = tudo ? 'Todo o histórico' : GS.periodo.rotulo(estado, p);
+    $('periodoAnterior').disabled = tudo;
+    $('periodoProximo').disabled = tudo || GS.periodo.noLimite(estado, p);
+    rolagem();
+  }
+
+  function mudouPeriodo() {
+    estado.limite = POR_PAGINA;
+    atualizarUrl();
+    desenharPeriodo();
+    if (ctx) desenharLista();
+  }
+
+  $('periodoCaixa').addEventListener('click', e => {
+    const b = e.target.closest('button[data-modo]');
+    if (!b) return;
+    if (b.dataset.modo === 'custom') {
+      const atual = estado.modo === 'tudo' ? GS.periodo.limites({ modo: 'mes', ref: GS.hoje() }) : GS.periodo.limites(estado);
+      return GS.periodo.escolher(atual, custom => {
+        estado.modo = 'custom';
+        estado.custom = custom;
+        mudouPeriodo();
+      });
+    }
+    estado.modo = b.dataset.modo;
+    estado.ref = GS.hoje();
+    mudouPeriodo();
+  });
+  for (const [id, direcao] of [['periodoAnterior', -1], ['periodoProximo', 1]]) {
+    $(id).addEventListener('click', () => {
+      GS.periodo.mover(estado, direcao);
+      mudouPeriodo();
+    });
   }
 
   /* ---------- Lista ---------- */
@@ -103,11 +164,14 @@
     const decimal = GS.numero(0).includes(',') ? ',' : '.';
     const termoValor = estado.busca.trim().replace(/R\$|US\$|[$€¥\s]/g, '')
       .split(decimal === ',' ? '.' : ',').join('').replace(decimal, '.');
+    const p = estado.modo === 'tudo' ? null : GS.periodo.limites(estado);
+    const de = p && GS.isoData(p.inicio);
+    const ate = p && GS.isoData(p.fim);
 
     return ctx.transacoes.filter(t => {
       if (estado.categoria !== 'todas' && t.categoriaId !== estado.categoria && t.subcategoriaId !== estado.categoria) return false;
       if (estado.carteira !== 'todas' && t.carteiraId !== estado.carteira && t.cartaoId !== estado.carteira && t.destinoId !== estado.carteira) return false;
-      if (estado.mes !== 'todos' && !t.data.startsWith(estado.mes)) return false;
+      if (p && (t.data < de || t.data > ate)) return false;
       if (!termo) return true;
       const cat = ctx.categoria.get(t.categoriaId);
       const sub = ctx.subcategoria.get(t.subcategoriaId);
@@ -147,9 +211,12 @@
         $('rodapeLista').innerHTML = '';
         return;
       }
+      const noPeriodo = !temFiltro && !nenhuma && estado.modo !== 'tudo';
       $('lista').innerHTML = widgets.vazio(
-        'Nenhuma transação encontrada',
-        temFiltro ? 'Tente mudar os filtros ou a busca.' : 'Registre um gasto ou uma receita pelo botão "Nova transação".'
+        noPeriodo ? 'Nenhuma transação neste período' : 'Nenhuma transação encontrada',
+        temFiltro ? 'Tente mudar o período, os filtros ou a busca.'
+          : noPeriodo ? 'Escolha outro período ou toque em "Tudo".'
+          : 'Registre um gasto ou uma receita pelo botão "Nova transação".'
       );
       $('rodapeLista').innerHTML = '';
       return;
@@ -245,4 +312,5 @@
   }
 
   GS.iniciarPagina('transacoes', desenhar);
+  desenharPeriodo();   // depois de iniciar a página, que troca os data-icon pelos desenhos
 })();

@@ -14,26 +14,8 @@
 
   /* ---------- Período ---------- */
 
-  function periodo() {
-    const r = estado.ref;
-    switch (estado.modo) {
-      case 'hoje': return { inicio: r, fim: r };
-      case '7d': return { inicio: GS.somarDias(r, -6), fim: r };
-      case '30d': return { inicio: GS.somarDias(r, -29), fim: r };
-      case 'ano': return { inicio: new Date(r.getFullYear(), 0, 1), fim: new Date(r.getFullYear(), 11, 31) };
-      case 'custom': return estado.custom;
-      default: return { inicio: new Date(r.getFullYear(), r.getMonth(), 1), fim: new Date(r.getFullYear(), r.getMonth() + 1, 0) };
-    }
-  }
-
-  function rotulo({ inicio, fim }) {
-    if (estado.modo === 'mes') return GS.mesAno(inicio);
-    if (estado.modo === 'ano') return String(inicio.getFullYear());
-    if (GS.diasEntre(inicio, fim) === 0) return GS.dataMedia(inicio);
-    return inicio.getFullYear() === fim.getFullYear()
-      ? `${GS.dataCurta(inicio)} – ${GS.dataMedia(fim)}`
-      : `${GS.dataMedia(inicio)} – ${GS.dataMedia(fim)}`;
-  }
+  const periodo = () => GS.periodo.limites(estado);
+  const rotulo = p => GS.periodo.rotulo(estado, p);
 
   // período imediatamente anterior, do mesmo tamanho
   function periodoAnterior(p) {
@@ -48,51 +30,14 @@
   }
 
   function mover(direcao) {
-    const r = estado.ref;
-    switch (estado.modo) {
-      case 'hoje': estado.ref = GS.somarDias(r, direcao); break;
-      case '7d': estado.ref = GS.somarDias(r, 7 * direcao); break;
-      case '30d': estado.ref = GS.somarDias(r, 30 * direcao); break;
-      case 'ano': estado.ref = new Date(r.getFullYear() + direcao, r.getMonth(), 1); break;
-      case 'custom': {
-        const dias = GS.diasEntre(estado.custom.inicio, estado.custom.fim) + 1;
-        estado.custom = {
-          inicio: GS.somarDias(estado.custom.inicio, dias * direcao),
-          fim: GS.somarDias(estado.custom.fim, dias * direcao),
-        };
-        break;
-      }
-      default: estado.ref = new Date(r.getFullYear(), r.getMonth() + direcao, 1);
-    }
+    GS.periodo.mover(estado, direcao);
     desenhar();
   }
 
   function escolherPersonalizado() {
-    const p = periodo();
-    const corpo = GS.el('div', 'row-2');
-    corpo.innerHTML = `
-      <div class="field"><span class="field-label">De</span><div data-slot="ini"></div></div>
-      <div class="field"><span class="field-label">Até</span><div data-slot="fim"></div></div>`;
-    const ini = GS.campoData(GS.isoData(p.inicio));
-    const fim = GS.campoData(GS.isoData(p.fim));
-    corpo.querySelector('[data-slot="ini"]').append(ini.el);
-    corpo.querySelector('[data-slot="fim"]').append(fim.el);
-
-    const modal = GS.abrirModal({
-      titulo: 'Período personalizado',
-      corpo,
-      tamanho: 'sm',
-      rodapeClasse: 'even',
-      rodape: `<button type="button" class="btn btn-outline" data-fechar>Cancelar</button>
-               <button type="button" class="btn btn-primary" data-ok>${icone('check')}Aplicar</button>`,
-    });
-    modal.foot.querySelector('[data-ok]').addEventListener('click', () => {
-      let a = GS.parseData(ini.valor);
-      let b = GS.parseData(fim.valor);
-      if (a > b) [a, b] = [b, a];
+    GS.periodo.escolher(periodo(), custom => {
       estado.modo = 'custom';
-      estado.custom = { inicio: a, fim: b };
-      modal.fechar();
+      estado.custom = custom;
       desenhar();
     });
   }
@@ -140,9 +85,7 @@
       b.setAttribute('aria-pressed', ativo);
     });
     $('periodoRotulo').textContent = rotulo(p);
-    // dá para avançar até 12 meses à frente (o quanto as séries "Até eu cancelar" já estão gravadas)
-    const limiteFuturo = new Date(hoje.getFullYear(), hoje.getMonth() + 12, hoje.getDate());
-    $('periodoProximo').disabled = estado.modo === 'hoje' ? p.fim >= hoje : p.fim >= limiteFuturo;
+    $('periodoProximo').disabled = GS.periodo.noLimite(estado, p);
 
     desenharSaldo(ctx, hoje);
 
