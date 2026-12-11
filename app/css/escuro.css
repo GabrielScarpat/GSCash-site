@@ -87,8 +87,8 @@
 
 /* ---------- Saldo: cinza sólido, sem degradê nem círculo ---------- */
 [data-tema="escuro"] .saldo-card { background: var(--saldo); border: 1px solid var(--border-strong); box-shadow: none; color: var(--creme); --f-anel: var(--saldo); }
-/* o gráfico do saldo futuro dentro do cartão: no cinza ele volta ao verde e vermelho do resto do app
-   (no claro, com o cartão azul, continua creme e coral) */
+/* o gráfico do saldo futuro dentro do cartão: no cinza ele usa o verde e vermelho do resto do app
+   (no claro, com o cartão azul, é verde claro e coral: futuro.css) */
 [data-tema="escuro"] .saldo-card { --f-pos: var(--entrou); --f-neg: var(--saiu); }
 [data-tema="escuro"] .saldo-card::after { display: none; }
 
@@ -216,6 +216,7 @@
 [data-tema="escuro"] .empty::before { background: var(--creme); opacity: .14; }
 [data-tema="escuro"] .abertura { background: #000000; }
 [data-tema="escuro"] .convite-app .icone-app,
+[data-tema="escuro"] .inst-loja .icone-app,
 [data-tema="escuro"] .lem-icone-app { background: var(--chip); box-shadow: inset 0 0 0 1px var(--border-strong); }
 
 /* ---------- "Nova transação" do topo: azul, como o + do celular ---------- */

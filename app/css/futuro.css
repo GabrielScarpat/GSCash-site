@@ -2,7 +2,7 @@
    Saldo futuro: tela (futuro.html) e a linha com gráfico no cartão do Painel
    ========================================================= */
 
-/* cores do gráfico (js/saldo-futuro.js): no cartão azul do celular elas viram creme e coral */
+/* cores do gráfico (js/saldo-futuro.js): no cartão azul do celular a linha fica num verde mais claro, o texto em creme */
 :root {
   --f-pos: var(--entrou);
   --f-neg: var(--saiu);
@@ -225,9 +225,9 @@
   .fut-tres b { font-size: 16px; }
   .fut-tres div:first-child b { font-size: 20px; }
 
-  /* no cartão azul do saldo, o gráfico e a linha ficam em creme e coral */
+  /* no cartão azul do saldo, o gráfico continua verde e coral (verde claro, para aparecer no azul); textos em creme */
   .saldo-card {
-    --f-pos: #F3EFE4; --f-neg: #F59A8C; --f-zero: rgba(243, 239, 228, .45); --f-sub: rgba(243, 239, 228, .72);
+    --f-pos: #8CDB9E; --f-neg: #F59A8C; --f-zero: rgba(243, 239, 228, .45); --f-sub: rgba(243, 239, 228, .72);
     --f-txt: #F3EFE4; --f-linha: rgba(243, 239, 228, .18); --f-anel: #1F3C61; --f-seta: rgba(243, 239, 228, .1);
   }
 }

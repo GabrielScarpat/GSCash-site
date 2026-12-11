@@ -4,8 +4,9 @@
    no Painel, o item do menu da conta e as instruções:
    · Android: a janela de instalação do próprio navegador (beforeinstallprompt);
      sem ela, o passo a passo pelo menu ⋮
-   · iPhone/iPad: a Apple não deixa o site instalar sozinho, então o passo a
-     passo pelo Compartilhar > Adicionar à Tela de Início
+   · iPhone/iPad: primeiro o app da App Store; como segunda opção, o passo a
+     passo pelo Compartilhar > Adicionar à Tela de Início (a Apple não deixa o
+     site instalar sozinho)
    Nada aparece no computador, no programa para Windows nem no app já instalado.
    ========================================================= */
 
@@ -40,6 +41,8 @@ window.GS = window.GS || {};
     document.querySelector('.convite-app')?.remove();
   });
 
+  const APP_STORE = 'https://apps.apple.com/br/app/gscash-controle-de-gastos/id6827657035';
+  const ICONE_LOJA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.6 4.5 6.8 16.3"/><path d="M10.4 4.5l7.8 13.5"/><path d="M4 13.5h11"/><path d="M17.2 13.5h2.8"/><path d="M5.6 18.5l1.2-2.2"/></svg>';
   const LOGO = '<svg viewBox="0 0 256 256" fill="#F3EFE4" aria-hidden="true"><path d="M30 117A86 86 0 0 1 202 117Z"/><path d="M54 135H226A86 86 0 0 1 54 135Z"/></svg>';
 
   function passos(lista, dica) {
@@ -61,11 +64,38 @@ window.GS = window.GS || {};
         'Toque em <b>Instalar app</b> (em alguns celulares, <b>Adicionar à tela inicial</b>).',
         'Confirme em <b>Instalar</b>.',
       ], 'Pronto: o GSCASH aparece na tela inicial. Você continua conectado na mesma conta.');
+    if (ehIos) { escolherIos(corpo); return; }
     GS.abrirModal({
-      titulo: ehIos ? 'Instalar no iPhone' : 'Instalar no celular',
+      titulo: 'Instalar no celular',
       corpo: `<div class="instalar-passos">${corpo}</div>`,
       rodape: '<button type="button" class="btn btn-primary" data-fechar>Entendi</button>',
       rodapeClasse: 'um',
+    });
+  }
+
+  // iPhone/iPad: o app da App Store em primeiro; o atalho do site fica fechado embaixo, como segunda opção
+  function escolherIos(passosSite) {
+    const nome = /iPad/.test(ua) || !/iPhone|iPod/.test(ua) ? 'iPad' : 'iPhone';
+    GS.abrirModal({
+      titulo: `Instalar no ${nome}`,
+      corpo: `
+        <div class="inst-loja">
+          <span class="icone-app">${LOGO}</span>
+          <span><b>GSCASH para ${nome}</b><small>O app na App Store. Você entra com a mesma conta e encontra tudo como deixou.</small></span>
+        </div>
+        <a class="btn btn-primary inst-loja-btn" href="${APP_STORE}" target="_blank" rel="noopener">${ICONE_LOJA}Baixar na App Store</a>
+        <div class="inst-ou">ou</div>
+        <button type="button" class="inst-site" aria-expanded="false">${icone('mais-quadrado')}
+          <span>Usar pelo site<small>Um atalho na tela inicial, sem baixar nada</small></span><span class="seta">${icone('chevron-right')}</span></button>
+        <div class="inst-site-passos" hidden><div class="instalar-passos">${passosSite}</div></div>`,
+    });
+    const botao = document.querySelector('.modal .inst-site');
+    const rodape = botao.closest('.modal').querySelector('.modal-foot');
+    if (rodape && !rodape.children.length) rodape.style.display = 'none';  // sem botões embaixo (no iPad a faixa vazia aparecia)
+    botao.addEventListener('click', () => {
+      const abrir = botao.getAttribute('aria-expanded') !== 'true';
+      botao.setAttribute('aria-expanded', String(abrir));
+      botao.nextElementSibling.hidden = !abrir;
     });
   }
 

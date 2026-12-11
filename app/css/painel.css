@@ -103,7 +103,8 @@
 
 @media (max-width: 760px) {
   .period { gap: 12px; width: 100%; }
-  .segmented { width: 100%; overflow-x: auto; scrollbar-width: none; }
+  /* a faixa cinza fica do tamanho dos botões (sem pedaço vazio); se eles não cabem, ela vai até a borda e desliza */
+  .segmented { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
   .segmented::-webkit-scrollbar { display: none; }
   .segmented button { height: 36px; padding: 0 12px; font-size: 14px; }
   .period-nav { width: 100%; justify-content: space-between; }
