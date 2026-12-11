@@ -28,6 +28,9 @@
     sino: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
     presente: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/>',
     calendario: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>',
+    celular: '<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/>',
+    globo: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+    tela: '<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>',
   };
   const ic = n => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONES[n]}</svg>`;
   document.querySelectorAll('[data-icone]').forEach(el => el.insertAdjacentHTML('afterbegin', ic(el.dataset.icone)));
@@ -61,11 +64,15 @@
   let grupo = 'todos';    // grupo escolhido na lista de contas
   let busca = '';
   let selId = null;       // conta aberta na ficha
+  let ativ = null;        // atividade, plataformas e metas (função painel_admin_atividade); sem ela, o painel mostra o de antes
+  let atividadeSel = 'todas';   // filtro de atividade na lista de contas
   const celular = window.matchMedia('(max-width: 760px)');
 
   // grupos: cada um é um motivo para falar com a pessoa (o servidor diz quem entra em cada um)
   const GRUPOS = [
     ['todos', 'Todos', 'Da mais nova para a mais antiga (a sua não entra).'],
+    ['esfriaram', 'Pagaram e esfriaram', 'Têm licença em dia e não abrem o app há 7 dias ou mais. Vale perguntar se algo atrapalhou.'],
+    ['so_abrem', 'Abrem e não lançam', 'Abriram o app nos últimos 7 dias, mas não lançaram nada nesse tempo. Podem estar com dificuldade para lançar.'],
     ['acaba', 'Teste acaba em 2 dias', 'Ainda sem licença. Hora de oferecer ajuda ou lembrar do preço.'],
     ['nada', 'Não lançaram nada', 'Criaram a conta há mais de 1 dia e não lançaram nenhum gasto. Provavelmente travaram no começo.'],
     ['acabou', 'Teste acabou, sem compra', 'O teste de 12 dias acabou e não houve licença. Perguntar o que faltou.'],
@@ -83,21 +90,25 @@
     pararam: ['Voltar a usar', 'GSCASH: aconteceu alguma coisa?', 'Oi! Aqui é o Gabriel, do GSCASH. Notei que você usava e parou. Aconteceu algum problema ou ficou difícil de lançar? Quero deixar mais simples.'],
     vence: ['Renovação', 'Sua licença do GSCASH vence em breve', 'Oi! Aqui é o Gabriel, do GSCASH. Sua licença vence em breve. Obrigado por usar! Se quiser renovar, é só abrir Comprar dentro do app. Qualquer dúvida, é só responder.'],
     muito: ['Convite para comprar', 'GSCASH: vi que você está usando bastante', 'Oi! Aqui é o Gabriel, do GSCASH. Vi que você está usando bastante, que bom! Para continuar depois do teste, a licença anual é a partir de R$ 50. Se tiver qualquer dúvida, me chama.'],
+    esfriaram: ['Pagou e parou', 'GSCASH: posso ajudar em algo?', 'Oi! Aqui é o Gabriel, do GSCASH. Obrigado por ter comprado a licença! Notei que você não abre o app há alguns dias. Aconteceu alguma coisa ou ficou faltando algo? Quero deixar o GSCASH útil no seu dia a dia.'],
+    so_abrem: ['Ajudar a lançar', 'GSCASH: está conseguindo lançar?', 'Oi! Aqui é o Gabriel, do GSCASH. Vi que você tem aberto o app, mas não lançou nada nos últimos dias. Ficou alguma dúvida? Me conta o que está difícil que eu te ajudo.'],
     todos: ['Conversar', 'GSCASH: como está sendo?', 'Oi! Aqui é o Gabriel, do GSCASH. Queria saber como está sendo usar o app. Tem algo que eu possa melhorar?'],
   };
-  const PRIORIDADE = ['vence', 'acaba', 'muito', 'acabou', 'pararam', 'nada'];
+  const PRIORIDADE = ['vence', 'acaba', 'esfriaram', 'muito', 'acabou', 'pararam', 'so_abrem', 'nada'];
   const mensagemPadrao = c => PRIORIDADE.find(g => c.grupos.includes(g)) || 'todos';
 
   async function carregar() {
     $('#conteudo').classList.add('carregando');
     // a lista de contas vem junto; se ela falhar, o painel funciona só com os últimos cadastros
-    const [{ data, error }, completa, metricas] = await Promise.all([
+    const [{ data, error }, completa, metricas, atividade] = await Promise.all([
       GS.supabase.rpc('painel_admin', { p_dias: dias }),
       GS.supabase.rpc('painel_admin_contas').then(r => (r.error ? null : r.data), () => null),
       GS.supabase.rpc('painel_admin_metricas', { p_dias: dias }).then(r => (r.error ? null : r.data), () => null),
+      GS.supabase.rpc('painel_admin_atividade').then(r => (r.error ? null : r.data), () => null),
     ]);
     todas = completa;
     met = metricas;
+    ativ = atividade;
     turmaSel = null;
     semSel = null;
     $('#conteudo').classList.remove('carregando');
@@ -149,12 +160,13 @@
 
     const contas = `
         <div class="adm-card adm-cheia" id="cartaoContas"><h2>Contas</h2><p class="sub">Escolha um grupo para ver quem procurar</p>
+          ${todas && todas.length && todas[0].atividade ? '<div class="adm-ativ-seg" id="ativContas" role="group" aria-label="Atividade"></div>' : ''}
           <div class="adm-grupos" id="gruposContas" role="group" aria-label="Grupos de contas"></div>
           <p class="adm-dica" id="dicaContas"></p>
           <label class="adm-busca">${ic('lupa')}<input type="search" id="buscaContas" placeholder="Buscar por e-mail" aria-label="Buscar por e-mail" autocomplete="off" spellcheck="false" value="${esc(busca)}"></label>
           <div class="adm-contas-layout">
             <div>
-              <div class="adm-rolagem"><table><thead><tr><th>Conta</th><th>Última vez</th><th class="r">Lançamentos</th><th>Situação</th><th>Contato</th></tr></thead><tbody id="listaContas"></tbody></table></div>
+              <div class="adm-rolagem"><table><thead><tr><th>Conta</th><th>${todas && todas.length && todas[0].atividade ? 'Atividade' : 'Última vez'}</th><th class="r">Lançamentos</th><th>Situação</th><th>Contato</th></tr></thead><tbody id="listaContas"></tbody></table></div>
               <div class="adm-rodape-lista" id="rodapeContas"></div>
             </div>
             <aside class="adm-ficha" id="fichaConta" aria-label="Ficha da conta"></aside>
@@ -173,8 +185,15 @@
 
     if (met) {
       $('#corpo').innerHTML = `
+      ${ativ ? '<div class="adm-card" id="metas" aria-label="Metas"></div>' : ''}
       <div class="adm-k4" id="kpis"></div>
       ${todas ? '<div class="adm-card" id="procurarHoje" aria-label="Para procurar hoje"></div>' : ''}
+
+      ${ativ ? `<p class="adm-sec">Atividade</p>
+      <div class="adm-g2">
+        <div class="adm-card" id="quemAtivo"></div>
+        <div class="adm-card" id="ondeUsam"></div>
+      </div>` : ''}
 
       <p class="adm-sec">Uso</p>
       <div class="adm-g2">
@@ -205,6 +224,7 @@
       ${novas}
       ${todas ? contas : ultimos}`;
       desenharKpis();
+      if (ativ) { desenharMetas(); desenharQuemAtivo(); desenharOndeUsam(); }
       desenharFicam();
       desenharAtivos();
       desenharFunil();
@@ -263,6 +283,7 @@
   const SUBS = {
     vence: 'Renovação', acaba: 'Ainda sem licença', muito: '30 ou mais lançamentos',
     acabou: 'Teste acabou, sem licença', pararam: 'Usavam e pararam', nada: 'Travaram no começo',
+    esfriaram: 'Licença em dia, sem abrir o app', so_abrem: 'Abrem, mas não lançam',
   };
   const naoContatada = c => !c.estado || c.estado === 'a_contatar';
 
@@ -281,8 +302,9 @@
   }
 
   // leva para a lista de Contas, já no grupo (e, se pedido, com a ficha de uma conta aberta)
-  function irParaContas(g, id) {
+  function irParaContas(g, id, at = 'todas') {
     grupo = g;
+    atividadeSel = at;
     busca = '';
     const caixa = $('#buscaContas');
     if (caixa) caixa.value = '';
@@ -298,7 +320,8 @@
 
   function filtradas() {
     const termo = busca.trim().toLowerCase();
-    return todas.filter(c => (grupo === 'todos' || c.grupos.includes(grupo)) && (!termo || String(c.email).toLowerCase().includes(termo)));
+    return todas.filter(c => (grupo === 'todos' || c.grupos.includes(grupo)) && (atividadeSel === 'todas' || c.atividade === atividadeSel)
+      && (!termo || String(c.email).toLowerCase().includes(termo)));
   }
 
   // grupos e lista (a busca fica fora daqui, para a digitação não perder o foco)
@@ -309,15 +332,21 @@
       return `<button type="button" class="adm-grupo ${k === grupo ? 'on' : ''}" data-grupo="${k}" aria-pressed="${k === grupo}">${nome} <b>${n}</b></button>`;
     }).join('');
     $('#dicaContas').textContent = g[2];
+    const seg = $('#ativContas');
+    if (seg) {
+      const doGrupo = todas.filter(c => grupo === 'todos' || c.grupos.includes(grupo));
+      seg.innerHTML = [['todas', 'Todas'], ['ativa', 'Ativas'], ['esfriando', 'Esfriando'], ['sumiu', 'Sumiram']].map(([k, nome]) =>
+        `<button type="button" class="${k === atividadeSel ? 'on' : ''}" data-ativ="${k}" aria-pressed="${k === atividadeSel}">${nome}<b>${k === 'todas' ? doGrupo.length : doGrupo.filter(c => c.atividade === k).length}</b></button>`).join('');
+    }
     const lista = filtradas();
     // no computador a ficha sempre mostra alguém; no celular só depois do toque
     if (!celular.matches && !lista.some(c => c.id === selId)) selId = lista.length ? lista[0].id : null;
     $('#listaContas').innerHTML = lista.length ? lista.map(c => `
       <tr data-conta="${esc(c.id)}" class="${c.id === selId ? 'sel' : ''}" tabindex="0">
-        <td>${esc(c.email)}${c.provedor === 'google' ? ' <span class="muted">· Google</span>' : ''}</td>
-        <td class="muted">${c.ultimo_uso ? quando(c.ultimo_uso) : 'nunca'}</td>
+        <td>${esc(c.email)}${c.provedor === 'google' ? ' <span class="muted">· Google</span>' : ''}${c.atividade ? `<small class="adm-det">${detalheConta(c)}</small>` : ''}</td>
+        <td class="${c.atividade ? '' : 'muted'}">${c.atividade ? atividadeTxt(c) : c.ultimo_uso ? quando(c.ultimo_uso) : 'nunca'}</td>
         <td class="r num">${c.lancamentos}</td><td>${situacao(c)}</td><td>${contatoTxt(c)}</td></tr>`).join('')
-      : `<tr><td colspan="5" class="muted adm-vazio">${busca.trim() ? 'Nenhuma conta com esse e-mail.' : 'Ninguém neste grupo agora.'}</td></tr>`;
+      : `<tr><td colspan="5" class="muted adm-vazio">${busca.trim() ? 'Nenhuma conta com esse e-mail.' : atividadeSel !== 'todas' ? 'Ninguém com essa atividade neste grupo.' : 'Ninguém neste grupo agora.'}</td></tr>`;
     const total = plural(todas.length, 'conta', 'contas');
     $('#rodapeContas').innerHTML = lista.length === todas.length ? `<span>${total}</span><span>Role a lista para ver as mais antigas</span>` : `<span>${lista.length} de ${total}</span>`;
     desenharFicha();
@@ -343,9 +372,17 @@
       <div class="adm-ficha-topo"><span class="adm-ficha-av" aria-hidden="true">${esc((c.email[0] || '?').toUpperCase())}</span>
         <div><b>${esc(c.email)}</b><small>Entrou por ${c.provedor === 'google' ? 'Google' : 'e-mail'} · cadastro ${quando(c.criado_em)}</small></div>
         <button type="button" class="adm-ficha-fechar" data-fechar-ficha aria-label="Fechar a ficha">${ic('x')}</button></div>
+      ${c.atividade ? `<h3>Atividade</h3>
+      <dl class="adm-dados">
+        <div><dt>Situação</dt><dd>${atividadeTxt(c)}</dd></div>
+        <div><dt>Abriu o app</dt><dd>${c.voltou ? quando(c.ultimo_acesso) : 'Só no dia do cadastro'}</dd></div>
+        <div><dt>Último lançamento</dt><dd>${c.ultimo_uso ? quando(c.ultimo_uso) : 'Ainda não lançou'}</dd></div>
+        <div><dt>Dias com lançamento</dt><dd>${c.dias_lanc} de ${c.dias_conta}</dd></div>
+        <div class="largo"><dt>Onde usa</dt><dd>${c.plataformas.length ? c.plataformas.map(p => NOME_PLAT[p] || p).join(' · ') : 'Nenhuma sessão aberta agora'}</dd></div>
+      </dl>` : ''}
       <h3>Uso</h3>
       <dl class="adm-dados">
-        <div><dt>Última vez</dt><dd>${c.ultimo_uso ? quando(c.ultimo_uso) : 'Ainda não lançou'}</dd></div>
+        ${c.atividade ? '' : `<div><dt>Última vez</dt><dd>${c.ultimo_uso ? quando(c.ultimo_uso) : 'Ainda não lançou'}</dd></div>`}
         <div><dt>Lançamentos</dt><dd>${c.lancamentos}</dd></div>
         <div><dt>Importou extrato</dt><dd>${c.importou ? 'Sim' : 'Não'}</dd></div>
         <div><dt>Lembrete diário</dt><dd>${c.lembrete ? 'Sim' : 'Não'}</dd></div>
@@ -379,6 +416,247 @@
       if (linha) linha.innerHTML = contatoTxt(c);
     }
   }
+
+  /* ---------- Atividade e onde usam (função painel_admin_atividade) ----------
+     Ativa = usou nos últimos 7 dias (abriu o app, entrou ou mexeu num lançamento); esfriando = 8 a 30; sumiu = mais de 30. */
+
+  const NOME_PLAT = { iphone_app: 'App do iPhone', iphone_site: 'Site no iPhone', android_app: 'App do Android', android_site: 'Site no Android', windows: 'Windows', mac: 'Mac', outro: 'Outro' };
+  const CURTO_PLAT = { iphone_app: 'iPhone', iphone_site: 'Site', android_app: 'Android', android_site: 'Site', windows: 'Windows', mac: 'Mac', outro: 'Outro' };
+  const IC_PLAT = { iphone_app: 'celular', android_app: 'celular', iphone_site: 'globo', android_site: 'globo', windows: 'tela', mac: 'tela', outro: 'tela' };
+  const ATIVIDADE = { ativa: ['Ativa', 'ok'], esfriando: ['Esfriando', 'alerta'], sumiu: ['Sumiu', 'neutro'] };
+  const atividadeTxt = c => `<span class="estado-txt ${ATIVIDADE[c.atividade][1]}">${ATIVIDADE[c.atividade][0]}</span>`;
+  const detalheConta = c => {
+    const p = c.plataformas[0];
+    const onde = p ? `<span>${ic(IC_PLAT[p] || 'tela')}${CURTO_PLAT[p] || p}</span>` : '';
+    const abriu = !c.voltou ? 'não voltou depois do cadastro'
+      : `abriu ${quando(c.ultimo_acesso)}${c.atividade === 'ativa' && !(c.ultimo_uso && diasDesde(c.ultimo_uso) < 7) ? ', sem lançar' : ''}`;
+    return `${onde}<span>${abriu}</span>`;
+  };
+
+  function desenharQuemAtivo() {
+    const a = ativ.atividade || {};
+    const n = k => a[k] || 0;
+    const linha = (k, cor, nome, sub) => `<button type="button" class="adm-at-l" data-ir-atividade="${k}"><i style="background:${cor}"></i><b>${nome}</b><span class="n">${n(k)}</span><small>${sub}</small></button>`;
+    const nomeAcesso = { licenca: 'Com licença', teste: 'No teste', acabou: 'Sem licença' };
+    const cel = (v, cls) => `<td class="${v ? cls : 'z'}">${v}</td>`;
+    const lic = ativ.cruzamento.find(x => x.acesso === 'licenca') || { total: 0, esfriando: 0, sumiu: 0 };
+    const pararam = lic.esfriando + lic.sumiu;
+    $('#quemAtivo').innerHTML = `<h2>Quem está ativo</h2>
+      <p class="sub">Pela última vez que abriu o app ou mexeu em algum lançamento</p>
+      <div class="adm-at-faixa" aria-hidden="true">${['ativa', 'esfriando', 'sumiu'].filter(k => n(k)).map(k => `<i class="${k}" style="flex:${n(k)}"></i>`).join('')}</div>
+      <div class="adm-at-linhas">
+        ${linha('ativa', 'var(--ok)', 'Ativas', 'Usaram nos últimos 7 dias')}
+        ${linha('esfriando', 'var(--ambar)', 'Esfriando', 'Última vez entre 8 e 30 dias atrás')}
+        ${linha('sumiu', '#D5D0C4', 'Sumiram', 'Mais de 30 dias sem abrir o app')}
+      </div>
+      <table class="adm-at-acesso">
+        <thead><tr><th></th><th>Ativas</th><th>Esfriando</th><th>Sumiram</th></tr></thead>
+        <tbody>${ativ.cruzamento.map(x => `<tr><td>${nomeAcesso[x.acesso]} <span class="muted">${x.total}</span></td>
+          ${cel(x.ativa, 'forte')}${cel(x.esfriando, x.acesso === 'licenca' ? 'ruim' : '')}${cel(x.sumiu, x.acesso === 'licenca' ? 'ruim' : '')}</tr>`).join('')}</tbody>
+      </table>
+      ${pararam ? `<div class="adm-nota">${ic('relogio')}<span><b>${pararam} de ${plural(lic.total, 'pessoa', 'pessoas')} com licença</b> não ${pararam === 1 ? 'abre' : 'abrem'} o app há mais de 7 dias.
+        <button type="button" class="adm-nota-link" data-ver-grupo="esfriaram">Ver quem ${pararam === 1 ? 'é' : 'são'}</button></span></div>` : ''}`;
+  }
+
+  function desenharOndeUsam() {
+    const lista = ativ.plataformas;
+    const max = Math.max(1, ...lista.map(p => p.contas));
+    $('#ondeUsam').innerHTML = `<h2>Onde usam</h2>
+      <p class="sub">Contas que abriram o app nos últimos 30 dias · uma conta pode usar em mais de um lugar</p>
+      ${lista.length ? `<div class="adm-plats">${lista.map(p => `
+        <div class="adm-pl-l">${ic(IC_PLAT[p.plataforma] || 'tela')}<span>${NOME_PLAT[p.plataforma] || esc(p.plataforma)}</span>
+          <b>${p.contas} <small>· ${plural(p.ativas, 'ativa', 'ativas')} na semana</small></b>
+          <div class="bar2"><span style="width:${(p.contas / max) * 100}%"></span></div></div>`).join('')}</div>
+        <p class="adm-pl-nota">O app do Windows e o site no Windows aparecem juntos.</p>`
+        : '<p class="adm-vazio-graf">Ninguém abriu o app nos últimos 30 dias.</p>'}`;
+  }
+
+  /* ---------- Metas (tabelas metas_admin e metas_admin_alvos) ----------
+     Mês e semana do calendário (a semana começa na segunda). A marca na barra é quanto já deveria ter sido feito hoje,
+     se o ritmo fosse igual todos os dias; só vale para o que se soma (contas novas, compras, receita). */
+
+  const METRICAS = {
+    ativas: ['Contas ativas', 'abriram o app ou lançaram algo', false],
+    novas: ['Contas novas', 'cadastros no período', true],
+    compras: ['Compras', 'licenças pagas, todos os canais', true],
+    receita: ['Receita', 'em reais, todos os canais', true],
+    licencas: ['Licenças em uso', 'pagaram e abriram o app no período', false],
+  };
+  const NOMES_MES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+  const fmtMeta = (metrica, v) => (metrica === 'receita' ? moeda(v).replace(/,00$/, '') : String(Math.round(Number(v))));
+  const diaUTC = iso => Date.UTC(...String(iso).slice(0, 10).split('-').map((x, i) => Number(x) - (i === 1 ? 1 : 0)));
+  const rotuloPeriodo = (periodo, ini) => (periodo === 'mes' ? NOMES_MES[Number(String(ini).slice(5, 7)) - 1] : `Semana de ${dataCurta(ini)}`);
+  const tituloMeta = m => `${METRICAS[m.metrica][0]} ${m.periodo === 'semana' ? 'na semana' : 'no mês'}`;
+
+  function estadoMeta(m) {
+    const total = (diaUTC(m.fim) - diaUTC(m.ini)) / 86400000;
+    const passados = (diaUTC(ativ.hoje) - diaUTC(m.ini)) / 86400000 + 1;
+    const frac = Math.min(1, passados / total);
+    const feito = Number(m.feito), alvo = Number(m.alvo);
+    const soma = METRICAS[m.metrica][2];
+    const ref = (ativ.referencias || {})[`${m.metrica}:${m.periodo}`] || {};
+    const anterior = `${m.periodo === 'semana' ? 'semana passada' : 'mês passado'}: ${fmtMeta(m.metrica, ref.anterior || 0)}`;
+    let estado;
+    if (feito >= alvo) estado = ['Batida', 'ok'];
+    else if (!soma) estado = [`Faltam ${fmtMeta(m.metrica, alvo - feito)}`, 'alerta'];
+    else estado = feito >= alvo * frac ? ['No ritmo', 'ok'] : ['Abaixo do ritmo', 'erro'];
+    return {
+      pct: Math.min(100, (feito / alvo) * 100),
+      marca: soma && feito < alvo && frac < 1 ? frac * 100 : null,
+      estado,
+      lado: soma && frac >= 0.1 && frac < 1 ? `previsão: ${fmtMeta(m.metrica, Math.round(feito / frac))}` : anterior,
+    };
+  }
+
+  function desenharMetas() {
+    const el = $('#metas');
+    if (!el) return;
+    const metas = ativ.metas;
+    const hoje = ativ.hoje;
+    const fimMes = new Date(Number(hoje.slice(0, 4)), Number(hoje.slice(5, 7)), 0).getDate();
+    const faltam = fimMes - Number(hoje.slice(8, 10));
+    const temMarca = metas.some(m => METRICAS[m.metrica][2]);
+    // o período anterior de cada meta, juntando as que são do mesmo mês ou da mesma semana
+    const grupos = new Map();
+    metas.forEach(m => {
+      const h = m.historico[0];
+      if (!h) return;
+      const rot = rotuloPeriodo(m.periodo, h.ini);
+      if (!grupos.has(rot)) grupos.set(rot, []);
+      grupos.get(rot).push(`${METRICAS[m.metrica][0].toLowerCase()} ${fmtMeta(m.metrica, h.feito)} de ${fmtMeta(m.metrica, h.alvo)}${Number(h.feito) >= Number(h.alvo) ? ' (batida)' : ''}`);
+    });
+    el.innerHTML = `<div class="adm-mt-cab"><div><h2>Metas</h2>
+        <p class="sub">${NOMES_MES[Number(hoje.slice(5, 7)) - 1]} · ${faltam ? `faltam ${plural(faltam, 'dia', 'dias')}` : 'último dia'}${temMarca ? ' · a marca na barra é onde você deveria estar hoje' : ''}</p></div>
+        <button type="button" class="adm-mt-nova" data-meta="nova">Nova meta</button></div>
+      ${metas.length ? `<div class="adm-mt-lista">${metas.map(m => {
+        const e = estadoMeta(m);
+        return `<button type="button" class="adm-mt" data-meta="${m.id}" aria-label="Editar a meta ${esc(tituloMeta(m))}">
+          <div class="adm-mt-l"><b>${tituloMeta(m)}</b><span class="adm-mt-v"><b>${fmtMeta(m.metrica, m.feito)}</b> de ${fmtMeta(m.metrica, m.alvo)}</span></div>
+          <div class="adm-mt-barra"><span style="width:${e.pct}%"></span>${e.marca != null ? `<i style="left:${e.marca}%"></i>` : ''}</div>
+          <div class="adm-mt-l"><span class="estado-txt ${e.estado[1]}">${e.estado[0]}</span><small>${e.lado}</small></div></button>`;
+      }).join('')}</div>` : '<p class="adm-vazio-graf">Nenhuma meta ainda. Crie uma para acompanhar contas novas, compras, receita ou contas ativas.</p>'}
+      ${grupos.size ? `<p class="adm-mt-hist">${[...grupos].map(([rot, itens]) => `${rot}: ${itens.join(' · ')}`).join('. ')}.</p>` : ''}`;
+  }
+
+  // folha para criar, editar e remover uma meta (fica fora do #corpo, que é redesenhado a cada carga)
+  let mtAberta = null;   // { id, metrica, periodo } da meta em edição; id null = nova
+  document.body.insertAdjacentHTML('beforeend', `
+    <div class="adm-mt-fundo" id="mtFundo" hidden></div>
+    <aside class="adm-mt-folha" id="mtFolha" role="dialog" aria-modal="true" aria-labelledby="mtTitulo" hidden>
+      <div class="adm-ficha-topo"><div><b id="mtTitulo">Nova meta</b><small>Só você vê</small></div>
+        <button type="button" class="adm-ficha-fechar" data-mt-fechar aria-label="Fechar">${ic('x')}</button></div>
+      <p class="adm-mt-rot">O que medir</p>
+      <div class="adm-mt-opcoes" id="mtOpcoes">${Object.entries(METRICAS).map(([k, [nome, sub]]) => `<button type="button" class="adm-mt-op" data-mt-metrica="${k}">${nome}<small>${sub}</small></button>`).join('')}</div>
+      <p class="adm-mt-rot">Período</p>
+      <div class="adm-mt-seg" id="mtPeriodo"><button type="button" data-mt-periodo="semana">Por semana</button><button type="button" data-mt-periodo="mes">Por mês</button></div>
+      <label class="adm-mt-rot" for="mtValor">Meta</label>
+      <input type="text" inputmode="decimal" id="mtValor" autocomplete="off">
+      <p class="adm-mt-dica" id="mtDica"></p>
+      <p class="adm-mt-erro" id="mtErro" aria-live="polite"></p>
+      <div class="adm-mt-botoes"><button type="button" class="adm-mt-salvar" id="mtSalvar">Salvar</button>
+        <button type="button" class="adm-mt-remover" id="mtRemover">Remover meta</button></div>
+    </aside>`);
+  const folha = $('#mtFolha'), fundo = $('#mtFundo');
+
+  function pintarFolha() {
+    const { metrica, periodo } = mtAberta;
+    folha.querySelectorAll('[data-mt-metrica]').forEach(b => { const on = b.dataset.mtMetrica === metrica; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    folha.querySelectorAll('[data-mt-periodo]').forEach(b => { const on = b.dataset.mtPeriodo === periodo; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    $('#mtValor').placeholder = metrica === 'receita' ? 'Ex.: R$ 300' : 'Ex.: 20';
+    const ref = metrica && (ativ.referencias || {})[`${metrica}:${periodo}`];
+    const outra = metrica && ativ.metas.find(m => m.metrica === metrica && m.periodo === periodo && m.id !== mtAberta.id);
+    const nomeP = periodo === 'semana' ? 'semana' : 'mês';
+    $('#mtDica').textContent = !metrica ? 'Escolha o que medir para ver como foi o período passado.'
+      : `${periodo === 'semana' ? 'Semana passada' : 'Mês passado'}: ${fmtMeta(metrica, ref ? ref.anterior : 0)}`
+        + (ref && Number(ref.melhor) > 0 ? ` · melhor ${nomeP}: ${fmtMeta(metrica, ref.melhor)} (${periodo === 'mes' ? rotuloPeriodo(periodo, ref.melhor_ini).toLowerCase() : `semana de ${dataCurta(ref.melhor_ini)}`})` : '')
+        + (outra ? '. Essa meta já existe: salvar troca o alvo dela.' : '');
+  }
+
+  function abrirMeta(m) {
+    mtAberta = m ? { id: m.id, metrica: m.metrica, periodo: m.periodo, original: m } : { id: null, metrica: null, periodo: 'mes' };
+    $('#mtTitulo').textContent = m ? 'Editar meta' : 'Nova meta';
+    $('#mtValor').value = m ? (m.metrica === 'receita' && !Number.isInteger(Number(m.alvo)) ? Number(m.alvo).toFixed(2).replace('.', ',') : String(Math.round(Number(m.alvo)))) : '';
+    $('#mtErro').textContent = '';
+    const rem = $('#mtRemover');
+    rem.hidden = !m;
+    rem.textContent = 'Remover meta';
+    rem.dataset.confirmar = '';
+    pintarFolha();
+    folha.hidden = false;
+    fundo.hidden = false;
+    document.body.classList.add('adm-mt-aberta');
+    (m ? $('#mtValor') : folha.querySelector('[data-mt-metrica]')).focus({ preventScroll: true });
+  }
+  function fecharMeta() {
+    folha.hidden = true;
+    fundo.hidden = true;
+    document.body.classList.remove('adm-mt-aberta');
+    mtAberta = null;
+  }
+  async function recarregarMetas() {
+    const r = await GS.supabase.rpc('painel_admin_atividade');
+    if (r.error) throw r.error;
+    ativ = r.data;
+    desenharMetas();
+  }
+  // "1.234,50", "R$ 300", "300.5" → número
+  const lerValor = t => {
+    let v = String(t).replace(/[^\d,.]/g, '');
+    if (v.includes(',')) v = v.replace(/\./g, '').replace(',', '.');
+    return Number(v);
+  };
+
+  folha.addEventListener('click', async e => {
+    if (e.target.closest('[data-mt-fechar]')) return fecharMeta();
+    const met = e.target.closest('[data-mt-metrica]');
+    if (met) { mtAberta.metrica = met.dataset.mtMetrica; $('#mtErro').textContent = ''; return pintarFolha(); }
+    const per = e.target.closest('[data-mt-periodo]');
+    if (per) { mtAberta.periodo = per.dataset.mtPeriodo; return pintarFolha(); }
+    const erro = $('#mtErro');
+    if (e.target.closest('#mtSalvar')) {
+      const valor = lerValor($('#mtValor').value);
+      if (!mtAberta.metrica) { erro.textContent = 'Escolha o que medir.'; return; }
+      if (!(valor > 0)) { erro.textContent = 'Escreva um valor maior que zero.'; $('#mtValor').focus(); return; }
+      const botao = e.target.closest('#mtSalvar');
+      botao.disabled = true;
+      erro.textContent = '';
+      try {
+        const { error } = await GS.supabase.rpc('painel_admin_meta_salvar', { p_metrica: mtAberta.metrica, p_periodo: mtAberta.periodo, p_valor: valor });
+        if (error) throw error;
+        // trocou o que mede ou o período: a meta antiga sai
+        const o = mtAberta.original;
+        if (o && (o.metrica !== mtAberta.metrica || o.periodo !== mtAberta.periodo)) {
+          const r = await GS.supabase.rpc('painel_admin_meta_remover', { p_id: o.id });
+          if (r.error) throw r.error;
+        }
+        await recarregarMetas();
+        fecharMeta();
+      } catch (err) {
+        erro.textContent = 'Não foi possível salvar. Tente de novo.';
+      } finally {
+        botao.disabled = false;
+      }
+      return;
+    }
+    const rem = e.target.closest('#mtRemover');
+    if (rem) {
+      if (!rem.dataset.confirmar) { rem.dataset.confirmar = '1'; rem.textContent = 'Toque de novo para remover'; return; }
+      rem.disabled = true;
+      try {
+        const { error } = await GS.supabase.rpc('painel_admin_meta_remover', { p_id: mtAberta.id });
+        if (error) throw error;
+        await recarregarMetas();
+        fecharMeta();
+      } catch (err) {
+        erro.textContent = 'Não foi possível remover. Tente de novo.';
+      } finally {
+        rem.disabled = false;
+      }
+    }
+  });
+  $('#mtValor').addEventListener('keydown', e => { if (e.key === 'Enter') $('#mtSalvar').click(); });
+  fundo.addEventListener('click', fecharMeta);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !folha.hidden) fecharMeta(); });
 
   /* ---------- Métricas (função painel_admin_metricas) ---------- */
 
@@ -431,10 +709,11 @@
         ${spark(o.serie, o.cor, o.fill)}
         ${o.rodape ? `<span class="kp-rod">${o.rodape}</span>` : ''}
       </div>`;
+    const at = ativ ? { ...ativ.ativas, total: ativ.total } : m.ativas;
     $('#kpis').innerHTML = [
-      card({ estrela: true, ic: 'raio', rot: 'Ativas na semana', v: m.ativas.agora, de: `de ${m.ativas.total} contas`,
-        delta: delta(m.ativas.agora - m.ativas.antes, n => n, 'vs. semana passada'), serie: m.ativas.serie, cor: '#8FD9B6', fill: 'rgba(143,217,182,.18)',
-        rodape: 'lançaram algo nos últimos 7 dias' }),
+      card({ estrela: true, ic: 'raio', rot: 'Ativas na semana', v: at.agora, de: `de ${at.total} contas`,
+        delta: delta(at.agora - at.antes, n => n, 'vs. semana passada'), serie: at.serie, cor: '#8FD9B6', fill: 'rgba(143,217,182,.18)',
+        rodape: ativ ? `abriram o app nos últimos 7 dias · ${plural(at.lancaram, 'lançou', 'lançaram')} algo` : 'lançaram algo nos últimos 7 dias' }),
       card({ ic: 'alvo', rot: 'Viraram ativas', v: vir == null ? '—' : `${vir}%`, de: `${m.viraram.ativas} de ${m.viraram.contas}`,
         delta: m.tem_anterior && vir != null && virA != null ? delta(vir - virA, n => `${n} pts`, antes) : '',
         serie: serieP(m.viraram.serie), cor: '#4A90C8', fill: 'rgba(74,144,200,.12)', rodape: 'lançaram algo nos 3 primeiros dias' }),
@@ -740,6 +1019,12 @@
     if (abrir) return irParaContas(abrir.dataset.noGrupo, abrir.dataset.abrir);
     const verGrupo = e.target.closest('[data-ver-grupo]');
     if (verGrupo) return irParaContas(verGrupo.dataset.verGrupo, null);
+    const ativBtn = e.target.closest('[data-ativ]');
+    if (ativBtn) { atividadeSel = ativBtn.dataset.ativ; desenharContas(); return; }
+    const irAtiv = e.target.closest('[data-ir-atividade]');
+    if (irAtiv) return irParaContas('todos', null, irAtiv.dataset.irAtividade);
+    const meta = e.target.closest('[data-meta]');
+    if (meta) return abrirMeta(meta.dataset.meta === 'nova' ? null : ativ.metas.find(x => String(x.id) === meta.dataset.meta));
     const g = e.target.closest('[data-grupo]');
     if (g) {
       grupo = g.dataset.grupo;
