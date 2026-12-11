@@ -209,8 +209,14 @@ window.GS = window.GS || {};
     const temNeg = r.min.saldo < 0, fim = r.dias[n];
     const cor = v => (v < 0 ? 'var(--f-neg)' : 'var(--f-pos)');
     const ponto = (d, raio) => `<circle cx="${x(d.i).toFixed(1)}" cy="${y(d.saldo).toFixed(1)}" r="${raio}" fill="${cor(d.saldo)}" stroke="var(--f-anel)" stroke-width="2"/>`;
-    const meses = r.dias.filter(d => d.i > 0 && d.data.endsWith('-01')).map(d =>
-      `<line x1="${x(d.i).toFixed(1)}" x2="${x(d.i).toFixed(1)}" y1="0" y2="${H - 14}" stroke="var(--f-linha)"/><text class="eixo" x="${(x(d.i) + 3).toFixed(1)}" y="${H - 2}">${mesCurto(d.data)}</text>`).join('');
+    // nome do mês ao lado da linha do dia 1; sai se for encostar no "hoje" (o mês vira nos primeiros dias,
+    // como no último dia do mês, que escrevia "hojet") ou passar da borda direita. A linha fica.
+    const HOJE_LARG = 26, MES_LARG = 22;
+    const meses = r.dias.filter(d => d.i > 0 && d.data.endsWith('-01')).map(d => {
+      const tx = x(d.i) + 3, cabe = tx >= HOJE_LARG && tx + MES_LARG <= W;
+      return `<line x1="${x(d.i).toFixed(1)}" x2="${x(d.i).toFixed(1)}" y1="0" y2="${H - 14}" stroke="var(--f-linha)"/>`
+        + (cabe ? `<text class="eixo" x="${tx.toFixed(1)}" y="${H - 2}">${mesCurto(d.data)}</text>` : '');
+    }).join('');
     // valor do pior dia: centrado embaixo do ponto; perto das pontas, encosta na borda
     const txt = inteiro(r.min.saldo), larg = txt.length * 6.2, mx = x(r.min.i), ty = y(r.min.saldo) + 17;
     let tx = mx, anc = 'middle';
