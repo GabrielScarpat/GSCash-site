@@ -1,7 +1,8 @@
 /* =========================================================
    GSCASH — tela Saldo futuro (a conta fica em js/saldo-futuro.js)
-   Topo com hoje, 30 e 90 dias e o aviso do vermelho; gráfico que se arrasta; Entra e sai;
-   gasto do dia a dia (com o ajuste); calendário só com cores e o "Ver saldo diário".
+   Período no topo (90 dias, 1 ano, 3 anos); três valores e o aviso do vermelho; gráfico que se arrasta
+   (por dia em 90 dias, por fim de mês em 1 e 3 anos); Entra e sai; ano a ano (3 anos); gasto do dia a
+   dia (com o ajuste); calendário dos 90 dias só com cores e o "Ver saldo diário".
    ========================================================= */
 
 (function () {
@@ -16,35 +17,66 @@
   const cls = v => (v < 0 ? 'neg' : '');
   const curta = iso => { const d = GS.parseData(iso); return `${SEM[d.getDay()]}, ${GS.dataCurta(d)}`; };
 
+  // períodos: meses à frente, os três valores do topo (em meses; 0 = hoje) e os textos
+  const PERIODOS = {
+    d90: { rotulo: '90 dias', meses: 0, meta: 'Quanto você vai ter em cada dia dos próximos 90 dias', es: 'Nos próximos 90 dias' },
+    a1: { rotulo: '1 ano', meses: 12, tres: [[0, 'Hoje'], [6, 'Em 6 meses'], [12, 'Em 1 ano']], meta: 'Quanto você vai ter no fim de cada mês do próximo ano', es: 'No próximo ano' },
+    a3: { rotulo: '3 anos', meses: 36, tres: [[0, 'Hoje'], [12, 'Em 1 ano'], [36, 'Em 3 anos']], meta: 'Quanto você vai ter no fim de cada mês dos próximos 3 anos', es: 'Nos próximos 3 anos' },
+  };
+  const CHAVE_PERIODO = 'gscash:futuroPeriodo';
+  const periodoSalvo = () => { try { const p = localStorage.getItem(CHAVE_PERIODO); return PERIODOS[p] ? p : 'd90'; } catch (e) { return 'd90'; } };
+
   // o que a pessoa abriu ou escolheu fica igual quando a tela se redesenha
-  const ui = { esAberto: false, mes: null, sel: 0, valores: false };
+  const ui = { esAberto: false, mes: null, sel: 0, valores: false, per: periodoSalvo() };
   let ultimo = null;   // { ctx, r } do último desenho (para o ajuste)
   let largura = 0;     // largura da coluna no último desenho (o gráfico é redesenhado se ela mudar)
 
   async function desenhar() {
     const [ctx, dividas, prefs] = await Promise.all([GS.carregarTudo(), GS.api.listarDividas(), GS.api.obterPreferencias()]);
-    const r = GS.futuro.calcular(ctx, dividas, GS.hoje(), prefs.saldoFuturo);
-    ultimo = { ctx, r, cfg: prefs.saldoFuturo || null };
-    if (ui.sel > r.dias.length - 1) ui.sel = 0;
+    const hoje = GS.hoje(), per = PERIODOS[ui.per], longo = per.meses > 0;
+    // os 90 dias sempre (calendário e ajuste); 1 ano e 3 anos só quando escolhidos
+    const r90 = GS.futuro.calcular(ctx, dividas, hoje, prefs.saldoFuturo);
+    if (longo) ctx.regras = await regrasDasSeries(ctx);
+    const r = longo ? GS.futuro.calcular(ctx, dividas, hoje, prefs.saldoFuturo, GS.futuro.diasAte(hoje, per.meses)) : r90;
+    ultimo = { ctx, r: r90, cfg: prefs.saldoFuturo || null };
+    if (ui.sel > r90.dias.length - 1) ui.sel = 0;
+    const meta = document.querySelector('.fut-head .page-meta');
+    if (meta) meta.textContent = per.meta;
 
     // largura útil do cartão do gráfico: a da coluna menos borda e respiro (css/futuro.css)
     const respiro = matchMedia('(max-width: 640px)').matches ? 32 : 40;
     largura = $('futuro').clientWidth;
-    const g = GS.futuro.grafico(r, { altura: 122, largura: largura - respiro - 2 });
+    const g = GS.futuro.grafico(r, { altura: 122, largura: largura - respiro - 2, porMes: longo });
+    const dica = r.semEntrada ? 'Sem o que entra, a linha só desce' : `Toque no gráfico para ver cada ${longo ? 'mês' : 'dia'}`;
     $('futuro').innerHTML = [
       r.semEntrada ? avisoIncompleto() : '',
-      `<div class="${r.semEntrada ? 'fut-apagado' : ''}">${topo(r)}</div>`,
+      `<div class="segmented fut-per" role="group" aria-label="Período">${Object.entries(PERIODOS).map(([k, v]) =>
+        `<button type="button" data-per="${k}" class="${k === ui.per ? 'active' : ''}" aria-pressed="${k === ui.per}">${v.rotulo}</button>`).join('')}</div>`,
+      `<div class="${r.semEntrada ? 'fut-apagado' : ''}">${topo(r, per)}</div>`,
       `<section class="card fut-graf ${r.semEntrada ? 'fut-apagado' : ''}" id="futGraf">
-        <p class="fut-toque" id="futToque">${r.semEntrada ? 'Sem o que entra, a linha só desce' : 'Toque no gráfico para ver cada dia'}</p>${g.svg}</section>`,
-      entraSai(r),
-      cartaoFixos(GS.futuro.fixos(ctx, GS.hoje()), GS.futuro.parcelas(ctx, GS.hoje())),
-      r.diario.convite ? convite() : blocoDiario(r),
+        <p class="fut-toque" id="futToque">${dica}</p>${g.svg}
+        ${longo ? '<p class="fut-nota">Conta feita com o que você já lançou, sem reajuste de salário nem de preços. A linha mostra o saldo no fim de cada mês.</p>' : ''}</section>`,
+      entraSai(r, per),
+      ui.per === 'a3' ? anoAAno(r) : '',
+      cartaoFixos(GS.futuro.fixos(ctx, hoje), GS.futuro.parcelas(ctx, hoje)),
+      r90.diario.convite ? convite() : blocoDiario(r90),
       '<div id="futCal"></div>',
     ].join('');
 
+    $('futuro').querySelectorAll('[data-per]').forEach(b => b.addEventListener('click', () => {
+      if (b.dataset.per === ui.per) return;
+      ui.per = b.dataset.per;
+      try { localStorage.setItem(CHAVE_PERIODO, ui.per); } catch (e) { /* sem armazenamento: vale só agora */ }
+      desenhar();
+    }));
     const toque = $('futToque'), padrao = toque.innerHTML;
     GS.futuro.ligarToque($('futGraf'), r, g, {
-      mostra: i => { const d = r.dias[i]; toque.innerHTML = `${i ? curta(d.data) : 'Hoje'} · <b class="num ${cls(d.saldo)}">${inteiro(d.saldo)}</b>`; },
+      mostra: i => {
+        const d = longo ? g.perto(i) : r.dias[i];
+        const quando = !d.i ? 'Hoje' : !longo ? curta(d.data)
+          : d.i === r.dias.length - 1 ? GS.dataMedia(d.data) : `Fim de ${GS.mesAno(d.data).toLowerCase()}`;
+        toque.innerHTML = `${quando} · <b class="num ${cls(d.saldo)}">${inteiro(d.saldo)}</b>`;
+      },
       solta: () => { toque.innerHTML = padrao; },
     });
     const es = $('futES');
@@ -57,7 +89,19 @@
     $('futuro').querySelectorAll('[data-ajustar]').forEach(b => b.addEventListener('click', abrirAjuste));
     const lancar = $('futuro').querySelector('[data-lancar]');
     if (lancar) lancar.addEventListener('click', () => GS.abrirFormTransacao(null, { tipo: 'receita' }));
-    desenharCalendario(r);
+    desenharCalendario(r90);
+  }
+
+  // a regra de cada série (frequência e se é "até eu cancelar"), para a conta continuar depois do que
+  // está gravado; uma série que não responde fica sem regra e a conta usa as datas
+  async function regrasDasSeries(ctx) {
+    const umDeCada = new Map();
+    ctx.transacoes.forEach(t => { if (t.recorrenciaId && !umDeCada.has(t.recorrenciaId)) umDeCada.set(t.recorrenciaId, t.id); });
+    const regras = new Map();
+    await Promise.all([...umDeCada].map(async ([rid, id]) => {
+      try { const info = await GS.api.infoSerie(id); if (info) regras.set(rid, { frequencia: info.frequencia, semFim: info.semFim }); } catch (e) { /* sem regra: usa as datas */ }
+    }));
+    return regras;
   }
 
   /* ---------- Blocos ---------- */
@@ -70,40 +114,45 @@
     </section>`;
   }
 
-  function topo(r) {
+  // data de um aviso: com o ano quando não é o deste ano
+  const dataAviso = iso => (iso.slice(0, 4) === GS.isoData(GS.hoje()).slice(0, 4) ? GS.dataCurta(iso) : GS.dataMedia(iso));
+
+  function topo(r, per) {
     const em = n => r.dias[Math.min(n, r.dias.length - 1)].saldo;
+    const hoje = GS.hoje(), longo = per.meses > 0;
+    const tres = longo
+      ? per.tres.map(([m, nome]) => [nome, em(m ? GS.futuro.diasAte(hoje, m) : 0)])
+      : [['Hoje', r.saldoHoje], ['Em 30 dias', em(30)], ['Em 90 dias', em(90)]];
     let alerta;
     if (r.semEntrada) {
       alerta = '';
     } else if (r.primeiroNeg) {
       alerta = `<div class="fut-alerta">${icone('alert')}<div>
-        <strong class="neg">Fica no vermelho a partir de ${GS.dataCurta(r.primeiroNeg.data)}</strong>
-        <span>${r.diasNeg} ${r.diasNeg === 1 ? 'dia fica' : `dos ${GS.futuro.DIAS} dias ficam`} abaixo de zero. No pior dia, ${GS.dataCurta(r.min.data)}, faltam <b class="neg num">${GS.moedaInteira(Math.round(-r.min.saldo / 100) * 100)}</b>.</span></div></div>`;
+        <strong class="neg">Fica no vermelho a partir de ${dataAviso(r.primeiroNeg.data)}</strong>
+        <span>${r.diasNeg} ${r.diasNeg === 1 ? 'dia fica' : longo ? 'dias ficam' : `dos ${GS.futuro.DIAS} dias ficam`} abaixo de zero${longo ? ` ${per.es.toLowerCase()}` : ''}. No pior dia, ${dataAviso(r.min.data)}, faltam <b class="neg num">${GS.moedaInteira(Math.round(-r.min.saldo / 100) * 100)}</b>.</span></div></div>`;
     } else {
       alerta = `<div class="fut-alerta ok">${icone('check')}<div>
         <strong>Nenhum dia no vermelho</strong>
-        <span>Menor saldo: <b class="num">${inteiro(r.min.saldo)}</b> em ${GS.dataCurta(r.min.data)}.</span></div></div>`;
+        <span>Menor saldo: <b class="num">${inteiro(r.min.saldo)}</b> em ${dataAviso(r.min.data)}.</span></div></div>`;
     }
     return `<section class="card fut-topo">
-      <div class="fut-tres">
-        <div><small>Hoje</small><b class="num ${cls(r.saldoHoje)}">${inteiro(r.saldoHoje)}</b></div>
-        <div><small>Em 30 dias</small><b class="num ${cls(em(30))}">${inteiro(em(30))}</b></div>
-        <div><small>Em 90 dias</small><b class="num ${cls(em(90))}">${inteiro(em(90))}</b></div>
+      <div class="fut-tres${longo ? ' longo' : ''}">
+        ${tres.map(([nome, v]) => `<div><small>${nome}</small><b class="num ${cls(v)}">${inteiro(v)}</b></div>`).join('')}
       </div>
       ${alerta}
     </section>`;
   }
 
-  // quanto entra e sai nos 90 dias, por nome (faturas juntas, dia a dia numa linha só)
-  function entraSai(r) {
+  // quanto entra e sai no período, por nome (faturas juntas, dia a dia numa linha só)
+  function entraSai(r, per) {
     const maior = Math.max(r.entra, r.sai, 1);
     const linha = g => `<div class="fut-es-it"><span>${esc(g.nome)}${g.diaADia
-      ? ` <small>${GS.futuro.DIAS} × ${GS.moeda(r.diario.valor)}</small>` : ''}</span><b class="num ${g.valor > 0 ? 'pos' : ''}">${item(g.valor)}</b></div>`;
+      ? ` <small>${r.dias.length - 1} × ${GS.moeda(r.diario.valor)}</small>` : ''}</span><b class="num ${g.valor > 0 ? 'pos' : ''}">${item(g.valor)}</b></div>`;
     const entra = r.grupos.filter(g => g.valor > 0), sai = r.grupos.filter(g => g.valor < 0);
     const res = r.entra - r.sai;
     return `<section class="card fut-es" id="futES">
       <button type="button" class="fut-es-cab" aria-expanded="${ui.esAberto}">
-        <small>Nos próximos ${GS.futuro.DIAS} dias</small>
+        <small>${per.es}</small>
         <span class="fut-es-tot">
           <span><small>Entra</small><b class="num pos">${inteiro(r.entra)}</b></span>
           <span><small>Sai</small><b class="num">${inteiro(r.sai)}</b></span>
@@ -118,6 +167,25 @@
         <div class="fut-es-res"><span>${res < 0 ? 'Sai mais do que entra' : 'Entra mais do que sai'}</span><b class="num ${res < 0 ? 'neg' : 'pos'}">${res < 0 ? '−' : '+'}${GS.moedaInteira(Math.round(Math.abs(res) / 100) * 100)}</b></div>
       </div>
     </section>`;
+  }
+
+  // 3 anos: o saldo no fim de cada ano (o último é o dia final) e quanto mudou desde o anterior.
+  // O ano de agora só entra se faltar mais de 90 dias para acabar (antes disso, os 90 dias mostram)
+  function anoAAno(r) {
+    const linhas = [];
+    let antes = r.saldoHoje;
+    const anos = [...new Set(r.dias.slice(1).map(d => d.data.slice(0, 4)))];
+    anos.forEach((ano, k) => {
+      const doAno = r.dias.filter(d => d.i > 0 && d.data.startsWith(ano));
+      const ult = doAno[doAno.length - 1], dif = ult.saldo - antes;
+      const cheio = ult.data.endsWith('-12-31');
+      if (!cheio && k < anos.length - 1) return;
+      if (k === 0 && doAno.length <= 90) return;
+      linhas.push(`<div class="fut-ano"><strong>${cheio ? `Fim de ${ano}` : GS.dataMedia(ult.data)}</strong><b class="num ${cls(ult.saldo)}">${inteiro(ult.saldo)}</b>
+        <span>${cheio ? 'em 31 de dezembro' : 'daqui a 3 anos'}</span><em class="num ${dif < 0 ? 'neg' : 'pos'}">${dif < 0 ? '−' : '+'}${GS.moedaInteira(Math.round(Math.abs(dif) / 100) * 100)} ${linhas.length ? 'no ano' : 'desde hoje'}</em></div>`);
+      antes = ult.saldo;
+    });
+    return `<section class="card fut-anos"><small>Ano a ano</small>${linhas.join('')}</section>`;
   }
 
   // atalho para a tela Fixos e parcelas (fixos.html)

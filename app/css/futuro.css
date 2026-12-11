@@ -45,6 +45,25 @@
 .fut-alerta strong { font-size: 15px; font-weight: 600; display: block; }
 .fut-alerta span { font-size: 13.5px; color: var(--text-2); line-height: 1.45; }
 
+/* período (90 dias, 1 ano, 3 anos): a barra fica do tamanho dos botões */
+.fut .fut-per { justify-self: start; width: auto; max-width: 100%; }
+/* em 1 e 3 anos o destaque é o último valor */
+.fut-tres.longo div:first-child b { font-size: 18px; }
+.fut-tres.longo div:last-child b { font-size: 22px; }
+.fut-nota { font-size: 12.5px; color: var(--muted); margin: 10px 0 0; line-height: 1.4; }
+
+/* ano a ano (3 anos) */
+.fut-anos > small { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+.fut-ano { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 12px 0; border-top: 1px solid var(--border); align-items: baseline; }
+.fut-anos > small + .fut-ano { border-top: 0; }
+.fut-ano:last-child { padding-bottom: 0; }
+.fut-ano strong { font-size: 15px; font-weight: 600; }
+.fut-ano b { font-size: 16px; font-weight: 700; white-space: nowrap; text-align: right; }
+.fut-ano span { font-size: 13px; color: var(--muted); }
+.fut-ano em { font-style: normal; font-size: 13px; white-space: nowrap; text-align: right; }
+.fut-ano em.pos { color: var(--entrou); }
+.fut-ano em.neg { color: var(--saiu); }
+
 /* gráfico */
 .fut-toque { font-size: 13px; color: var(--muted); margin: 0 0 8px; min-height: 18px; }
 .fut-toque b { font-weight: 600; color: var(--text); }

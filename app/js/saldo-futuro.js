@@ -13,6 +13,10 @@
      pôr um valor fixo ou desligar. Conta com menos de 30 dias de lançamentos começa sem dia a dia.
      Ele sai de cada dia a partir de amanhã (o gasto de hoje já está no saldo).
 
+   Até 3 anos: a tela deixa ver 1 ano e 3 anos. O que repete "até eu cancelar" só está gravado até
+   12 meses à frente (data.js completa a série aos poucos), então daí em diante a conta continua a série
+   sozinha, sem gravar nada (continuarSeries).
+
    Valores em centavos, datas em 'AAAA-MM-DD'. O gráfico também mora aqui, porque a tela (futuro.js)
    e o cartão do Painel (painel.js) usam o mesmo.
    ========================================================= */
@@ -24,6 +28,19 @@ window.GS = window.GS || {};
   const POUCO_HISTORICO = 30;   // dias de lançamentos para sugerir a média sozinho
   const SEM_ENTRADA = 60;       // sem nenhuma entrada com data nesse prazo, a previsão está incompleta
   const MODOS = ['media60', 'media30', 'fixo', 'nenhum'];
+  const GRAVADO_MESES = 12;     // até onde as séries "até eu cancelar" ficam gravadas (HORIZONTE_MESES em data.js)
+
+  // dias de hoje até a mesma data daqui a `meses` meses (1 ano = 365 ou 366)
+  const diasAte = (hoje, meses) => GS.diasEntre(hoje, new Date(hoje.getFullYear(), hoje.getMonth() + meses, hoje.getDate()));
+
+  // a n-ésima repetição depois de `iso` (mesma conta de data.js: dia 31 vira o último dia do mês)
+  function somarPeriodo(iso, frequencia, n) {
+    const [a, m, d] = iso.split('-').map(Number);
+    if (frequencia === 'semanal') return GS.isoData(new Date(a, m - 1, d + 7 * n));
+    const alvo = frequencia === 'anual' ? new Date(a + n, m - 1, 1) : new Date(a, m - 1 + n, 1);
+    const ultimo = new Date(alvo.getFullYear(), alvo.getMonth() + 1, 0).getDate();
+    return GS.isoData(new Date(alvo.getFullYear(), alvo.getMonth(), Math.min(d, ultimo)));
+  }
 
   // carteiras que formam o saldo (as mesmas do "Saldo disponível" do Painel)
   const doSaldo = ctx => new Set(GS.calc.disponiveis(ctx.carteiras).map(c => c.id));
@@ -82,6 +99,11 @@ window.GS = window.GS || {};
       });
     });
 
+    // depois do que está gravado: as séries "até eu cancelar" continuam só na conta
+    if (fimIso > GS.isoData(new Date(hoje.getFullYear(), hoje.getMonth() + GRAVADO_MESES, hoje.getDate()))) {
+      continuarSeries(ctx, hoje, fimIso, vis).forEach(e => lista.push(e));
+    }
+
     // dívidas com vencimento de hoje em diante: o que falta pagar ou receber
     (dividas || []).forEach(d => {
       if (!d.vencimento || d.vencimento < hojeIso || d.vencimento > fimIso) return;
@@ -95,6 +117,55 @@ window.GS = window.GS || {};
     });
 
     return lista.sort((a, b) => a.data.localeCompare(b.data) || b.valor - a.valor);
+  }
+
+  // repetições que ainda não foram gravadas, de depois da última gravada até fimIso. Só séries
+  // "até eu cancelar": com ctx.regras (Map recorrenciaId -> { frequencia, semFim }, de GS.api.infoSerie)
+  // vale a regra (cancelar vira semFim falso); sem ela, sai das datas: sem total de vezes, duas ou mais
+  // datas e a próxima passaria do que está gravado. Compra no crédito sai no vencimento da fatura dela.
+  function continuarSeries(ctx, hoje, fimIso, vis) {
+    const gravadoAte = GS.isoData(new Date(hoje.getFullYear(), hoje.getMonth() + GRAVADO_MESES, hoje.getDate()));
+    const grupos = new Map();
+    ctx.transacoes.forEach(t => {
+      if (!t.recorrenciaId) return;
+      if (!grupos.has(t.recorrenciaId)) grupos.set(t.recorrenciaId, []);
+      grupos.get(t.recorrenciaId).push(t);
+    });
+    const lista = [];
+    grupos.forEach((serie, rid) => {
+      if (serie.some(t => t.totalParcelas)) return;
+      serie.sort((a, b) => a.data.localeCompare(b.data));
+      const ultimo = serie[serie.length - 1], inicio = serie[0].data;
+      let frequencia;
+      if (ctx.regras && ctx.regras.has(rid)) {
+        const regra = ctx.regras.get(rid);
+        if (!regra || !regra.semFim) return;
+        frequencia = regra.frequencia;
+      } else {
+        if (serie.length < 2) return;
+        frequencia = frequenciaDe(serie.map(t => t.data));
+        // a próxima depois da última já passaria do que é gravado (com um mês de folga): a série está viva
+        if (somarPeriodo(ultimo.data, frequencia, 1) <= GS.isoData(GS.somarDias(GS.parseData(gravadoAte), -31))) return;
+      }
+      const credito = ultimo.tipo === 'despesa' && ultimo.forma === 'credito';
+      const cartao = credito ? ctx.carteira.get(ultimo.carteiraId) : null;
+      if (credito && !(cartao && GS.faturas.temCredito(cartao) && pagaPeloSaldo(ctx, cartao))) return;
+      const v = credito ? -ultimo.valor : efeito(ultimo, vis);
+      if (!v) return;
+      const titulo = nomeDe(ctx, ultimo);
+      for (let n = 1; ; n++) {
+        const data = somarPeriodo(inicio, frequencia, n);
+        if (data <= ultimo.data) continue;
+        if (data > fimIso) break;
+        if (credito) {
+          const venc = GS.isoData(GS.faturas.datas(cartao, GS.faturas.cicloDe(cartao, data)).vencimento);
+          if (venc <= fimIso) lista.push({ data: venc, valor: v, titulo: `Fatura ${cartao.nome}`, origem: 'fatura', id: `${ultimo.recorrenciaId}:${data}`, estimado: true });
+        } else {
+          lista.push({ data, valor: v, titulo, origem: 'lancamento', id: `${ultimo.recorrenciaId}:${data}`, recorrenciaId: ultimo.recorrenciaId, estimado: true });
+        }
+      }
+    });
+    return lista;
   }
 
   // dias desde o primeiro lançamento (até hoje); null = nenhum lançamento
@@ -197,7 +268,8 @@ window.GS = window.GS || {};
   // dia mais baixo, então o número não fica sob ela; a faixa extra embaixo é o lugar dele). As cores vêm das variáveis --f-* (css/futuro.css),
   // que o cartão azul do Painel troca no celular. Devolve { svg, ponto(i) } (ponto = marca do toque).
   // largura = a do cartão em pixels, para as letras saírem no tamanho certo também no computador.
-  function grafico(r, { altura = 112, largura = 311 } = {}) {
+  function grafico(r, { altura = 112, largura = 311, porMes = false } = {}) {
+    if (porMes) return graficoMeses(r, { altura, largura });
     const W = Math.max(240, Math.round(largura)), H = altura + 14, top = 18, base = H - 36, n = r.dias.length - 1;
     const id = 'fg' + (++ids);
     const vals = r.dias.map(d => d.saldo);
@@ -250,6 +322,58 @@ window.GS = window.GS || {};
       return `<line x1="${x(i).toFixed(1)}" x2="${x(i).toFixed(1)}" y1="${top - 8}" y2="${base}" stroke="var(--f-txt)" stroke-opacity=".4"/>${ponto(d, 5)}`;
     };
     return { svg, ponto: marca };
+  }
+
+  // 1 ano e 3 anos: um ponto por dia viraria um serrote, então a linha passa pelo saldo do fim de cada
+  // mês (mais hoje e o último dia), com o valor final escrito na ponta. Até 13 meses o eixo mostra os
+  // meses de 3 em 3 (janeiro com o ano); acima disso, só os anos. perto(i) = o ponto mais perto do dia i.
+  const MES_LONGO = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+  function graficoMeses(r, { altura, largura }) {
+    const W = Math.max(240, Math.round(largura)), H = altura + 14, top = 26, base = H - 22, n = r.dias.length - 1;
+    const id = 'fg' + (++ids);
+    const pts = r.dias.filter((d, k) => k === 0 || k === n || r.dias[k + 1].data.endsWith('-01'));
+    const vals = pts.map(d => d.saldo);
+    const max = Math.max(...vals, 0), mn = Math.min(...vals, 0);
+    const y = v => top + (max - v) / ((max - mn) || 1) * (base - top);
+    const x = i => i / n * W;
+    const linha = pts.map((d, k) => `${k ? 'L' : 'M'}${x(d.i).toFixed(1)} ${y(d.saldo).toFixed(1)}`).join(' ');
+    const z = y(0), area = `${linha} L${W} ${z.toFixed(1)} L0 ${z.toFixed(1)} Z`;
+    const fim = pts[pts.length - 1];
+    const cor = v => (v < 0 ? 'var(--f-neg)' : 'var(--f-pos)');
+    const ponto = (d, raio) => `<circle cx="${x(d.i).toFixed(1)}" cy="${y(d.saldo).toFixed(1)}" r="${raio}" fill="${cor(d.saldo)}" stroke="var(--f-anel)" stroke-width="2"/>`;
+    const anos = n > 400;
+    const marcas = r.dias.filter(d => d.i > 0 && d.data.endsWith('-01')).map(d => {
+      const mes = +d.data.slice(5, 7) - 1, tx = x(d.i) + 3;
+      const nome = anos ? (mes === 0 ? d.data.slice(0, 4) : '') : (mes % 3 === 0 ? (mes === 0 ? d.data.slice(0, 4) : MES_LONGO[mes]) : '');
+      if (anos && mes !== 0) return '';
+      const larg = nome.length * 6 + 2;
+      return `<line x1="${x(d.i).toFixed(1)}" x2="${x(d.i).toFixed(1)}" y1="0" y2="${H - 14}" stroke="var(--f-linha)"${nome || anos ? '' : ' stroke-opacity=".5"'}/>`
+        + (nome && tx >= 26 && tx + larg <= W ? `<text class="eixo" x="${tx.toFixed(1)}" y="${H - 2}">${nome}</text>` : '');
+    }).join('');
+    // valor final em cima do último ponto, encostado na borda direita
+    const fy = Math.max(11, y(fim.saldo) - 10);
+    const svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Saldo no fim de cada mês">
+      <defs>
+        <linearGradient id="${id}a" x1="0" y1="${top}" x2="0" y2="${z.toFixed(1)}" gradientUnits="userSpaceOnUse"><stop offset="0" style="stop-color:var(--f-pos)" stop-opacity=".26"/><stop offset="1" style="stop-color:var(--f-pos)" stop-opacity="0"/></linearGradient>
+        <linearGradient id="${id}b" x1="0" y1="${z.toFixed(1)}" x2="0" y2="${base}" gradientUnits="userSpaceOnUse"><stop offset="0" style="stop-color:var(--f-neg)" stop-opacity="0"/><stop offset="1" style="stop-color:var(--f-neg)" stop-opacity=".32"/></linearGradient>
+        <clipPath id="${id}c"><rect x="-6" y="-20" width="${W + 12}" height="${(z + 20).toFixed(1)}"/></clipPath>
+        <clipPath id="${id}d"><rect x="-6" y="${z.toFixed(1)}" width="${W + 12}" height="${H}"/></clipPath>
+      </defs>
+      ${marcas}<text class="eixo" x="0" y="${H - 2}">hoje</text>
+      <path d="${area}" fill="url(#${id}a)" clip-path="url(#${id}c)"/><path d="${area}" fill="url(#${id}b)" clip-path="url(#${id}d)"/>
+      ${mn < 0 ? `<line x1="0" x2="${W}" y1="${z.toFixed(1)}" y2="${z.toFixed(1)}" stroke="var(--f-zero)" stroke-dasharray="2 4"/>` : ''}
+      <path d="${linha}" fill="none" stroke="var(--f-pos)" stroke-width="2" stroke-linejoin="round" clip-path="url(#${id}c)"/>
+      <path d="${linha}" fill="none" stroke="var(--f-neg)" stroke-width="2" stroke-linejoin="round" clip-path="url(#${id}d)"/>
+      ${ponto(pts[0], 3.5)}${ponto(fim, 4.5)}
+      <text class="marca${fim.saldo < 0 ? ' neg' : ''}" x="${W}" y="${fy.toFixed(1)}" text-anchor="end">${inteiro(fim.saldo)}</text>
+      <g class="toque-marca"></g>
+    </svg>`;
+    const perto = i => pts.reduce((a, b) => (Math.abs(b.i - i) < Math.abs(a.i - i) ? b : a));
+    const marca = i => {
+      const d = perto(i);
+      return `<line x1="${x(d.i).toFixed(1)}" x2="${x(d.i).toFixed(1)}" y1="${top - 8}" y2="${base}" stroke="var(--f-txt)" stroke-opacity=".4"/>${ponto(d, 5)}`;
+    };
+    return { svg, ponto: marca, perto };
   }
 
   // arrastar o dedo (ou o mouse) no gráfico: mostra(i) a cada dia, solta() ao largar.
@@ -397,5 +521,5 @@ window.GS = window.GS || {};
     };
   }
 
-  GS.futuro = { DIAS, calcular, projetar, eventos, diario, mediaDiaria, saldoHoje, diasDeHistorico, grafico, ligarToque, inteiro, fixos, parcelas, frequenciaDe };
+  GS.futuro = { DIAS, diasAte, calcular, projetar, eventos, diario, mediaDiaria, saldoHoje, diasDeHistorico, grafico, ligarToque, inteiro, fixos, parcelas, frequenciaDe };
 })();
