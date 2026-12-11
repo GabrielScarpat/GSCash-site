@@ -163,7 +163,7 @@ window.GS = window.GS || {};
     const titulo = 'Saiba antes se o dinheiro vai faltar';
     const modal = GS.abrirModal({
       titulo,
-      tamanho: 'novidade',
+      tamanho: 'novidade novidade-futuro',
       corpo: `
         <div class="nf-fig" aria-hidden="true">
           <div class="futuro-linha"><span><small>Saldo futuro · próximos ${GS.futuro.DIAS} dias</small><b class="neg">No vermelho a partir de ${esc(GS.dataCurta(GS.parseData(r.primeiroNeg.data)))}</b></span><span class="seta">${icone('chevron-right')}</span></div>
@@ -180,9 +180,13 @@ window.GS = window.GS || {};
         <button type="button" class="btn btn-primary" data-ir>Ver meu saldo futuro</button>
         <button type="button" class="nov-depois" data-fechar>Agora não</button>`,
     });
-    // o gráfico na largura de verdade (o texto não encolhe) e mais baixo em tela baixa, para caber sem rolar
+    // o gráfico na largura de verdade (o texto não encolhe) e mais baixo em tela baixa, para caber sem rolar;
+    // em tela grande, mais alto (as mesmas medidas de css/novidades.css)
     const fig = modal.body.querySelector('.nf-fig'), cs = getComputedStyle(fig);
-    const altura = innerHeight <= 600 ? 56 : innerHeight <= 660 ? 64 : innerHeight <= 780 ? 76 : 100;
+    const duasColunas = matchMedia('(min-width: 1000px) and (min-height: 600px)').matches;
+    const tabletEmPe = matchMedia('(min-width: 768px) and (max-width: 999px) and (min-height: 900px)').matches;
+    const altura = duasColunas ? (innerHeight < 720 ? 150 : 190) : tabletEmPe ? 150
+      : innerHeight <= 600 ? 56 : innerHeight <= 660 ? 64 : innerHeight <= 780 ? 76 : 100;
     fig.querySelector('.futuro-graf').innerHTML = GS.futuro.grafico(r, {
       altura, largura: fig.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight),
     }).svg;

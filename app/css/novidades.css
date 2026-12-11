@@ -132,3 +132,37 @@
   .modal.novidade .nov-depois { padding: 8px; }
   .nf-itens { margin-top: 10px; }
 }
+
+/* ---------- saldo futuro em tela grande (aprovado em 11/12/2026, mockups/novidade-futuro-grande) ----------
+   B. tablet em pé: o mesmo desenho do celular, maior. A. computador e tablet deitado: duas colunas,
+   figura à esquerda e texto à direita. Vem depois das regras de tela baixa para valer sobre elas.
+   A altura do gráfico acompanha (js/avisos-app.js). */
+@media (min-width: 768px) and (max-width: 999px) and (min-height: 900px) {
+  .modal.novidade-futuro { max-width: 600px; width: calc(100% - 64px); }
+  .modal.novidade-futuro .modal-body { padding: 8px 32px 4px; }
+  .modal.novidade-futuro .nov-titulo { margin: 26px 0 10px; font-size: 30px; }
+  .modal.novidade-futuro .modal-foot { padding: 18px 32px 26px; }
+  .modal.novidade-futuro .modal-foot .btn { height: 56px; font-size: 17px; }
+}
+@media (min-width: 1000px) and (min-height: 600px) {
+  .modal.novidade-futuro { max-width: 880px; width: calc(100% - 64px); }
+  .modal.novidade-futuro .modal-body { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); column-gap: 36px; align-items: center; padding: 8px 36px; }
+  .modal.novidade-futuro .nf-fig { grid-row: 1 / span 3; }
+  .modal.novidade-futuro .nov-titulo { margin: 0 0 10px; font-size: 30px; line-height: 1.15; }
+  .modal.novidade-futuro .modal-foot { display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding: 20px 36px 28px; }
+  .modal.novidade-futuro .modal-foot .btn { width: auto; height: 52px; padding: 0 28px; }
+  .modal.novidade-futuro .nov-depois { width: auto; padding: 14px 20px; }
+}
+/* nas duas: figura, texto e itens maiores */
+@media (min-width: 768px) and (max-width: 999px) and (min-height: 900px), (min-width: 1000px) and (min-height: 600px) {
+  .modal.novidade-futuro .nf-fig { padding: 22px 22px 14px; border-radius: 28px; }
+  .modal.novidade-futuro .nf-fig .futuro-linha { display: flex; }
+  .modal.novidade-futuro .nf-fig .futuro-linha small { font-size: 13.5px; }
+  .modal.novidade-futuro .nf-fig .futuro-linha b { font-size: 19px; }
+  .modal.novidade-futuro .nf-fig .futuro-graf { margin-top: 8px; }
+  .modal.novidade-futuro .nf-abre { display: block; }
+  .modal.novidade-futuro .nov-texto { font-size: 16.5px; line-height: 1.45; }
+  .modal.novidade-futuro .nf-itens { gap: 14px; margin-top: 20px; }
+  .modal.novidade-futuro .nf-itens li { gap: 12px; font-size: 15.5px; line-height: 1.4; }
+  .modal.novidade-futuro .nf-itens li svg { width: 22px; height: 22px; }
+}
