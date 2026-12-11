@@ -14,15 +14,15 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="GSCASH">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <script src="js/tema.js?v=5459bfb"></script>
-  <link rel="stylesheet" href="css/fonts.css?v=5459bfb">
-  <link rel="stylesheet" href="css/estilos.css?v=5459bfb">
-  <script src="js/vendor/capacitor.js?v=5459bfb"></script>
-  <script src="js/vendor/supabase.js?v=5459bfb"></script>
-  <script src="js/supabase.js?v=5459bfb"></script>
+  <script src="js/tema.js?v=2e1ee0e"></script>
+  <link rel="stylesheet" href="css/fonts.css?v=2e1ee0e">
+  <link rel="stylesheet" href="css/estilos.css?v=2e1ee0e">
+  <script src="js/vendor/capacitor.js?v=2e1ee0e"></script>
+  <script src="js/vendor/supabase.js?v=2e1ee0e"></script>
+  <script src="js/supabase.js?v=2e1ee0e"></script>
 </head>
 <body>
-<script src="js/abertura.js?v=5459bfb"></script>
+<script src="js/abertura.js?v=2e1ee0e"></script>
 
 <header class="topbar">
   <div class="topbar-inner">
@@ -82,6 +82,9 @@
           <div><small id="previstoRotulo"></small><strong class="num" id="previsto">—</strong></div>
           <div class="dif"><b class="num" id="previstoDif"></b><span id="previstoSub"></span></div>
         </div>
+        <!-- saldo dos próximos 90 dias: linha que abre a tela Saldo futuro e o gráfico (js/saldo-futuro.js) -->
+        <a class="futuro-linha hidden" id="futuroLinha" href="futuro.html"></a>
+        <div class="futuro-graf hidden" id="futuroGraf"></div>
         <!-- investimentos ficam fora do disponível (js/painel.js) -->
         <a class="saldo-investido hidden" id="saldoInvestido" href="investimentos.html"></a>
       </section>
@@ -166,30 +169,31 @@
   </div>
 </main>
 
-<script src="js/data.js?v=5459bfb"></script>
-<script src="js/core.js?v=5459bfb"></script>
-<script src="js/components.js?v=5459bfb"></script>
-<script src="js/widgets.js?v=5459bfb"></script>
-<script src="js/carteira-form.js?v=5459bfb"></script>
-<script src="js/boas-vindas.js?v=5459bfb"></script>
-<script src="js/transacao-form.js?v=5459bfb"></script>
-<script src="js/transferencia-form.js?v=5459bfb"></script>
-<script src="js/licenca.js?v=5459bfb"></script>
-<script src="js/avisos-app.js?v=5459bfb"></script>
-<script src="js/compra-loja.js?v=5459bfb"></script>
-<script src="js/baixar.js?v=5459bfb"></script>
-<script src="js/atualizacao.js?v=5459bfb"></script>
-<script src="js/instalar.js?v=5459bfb"></script>
-<script src="js/lembrete.js?v=5459bfb"></script>
-<script src="js/avaliacao.js?v=5459bfb"></script>
-<script src="js/indices.js?v=5459bfb"></script>
-<script src="js/investimento-form.js?v=5459bfb"></script>
-<script src="js/importar.js?v=5459bfb"></script>
-<script src="js/baixar-dados.js?v=5459bfb"></script>
-<script src="js/excluir-conta.js?v=5459bfb"></script>
-<script src="js/duas-etapas.js?v=5459bfb"></script>
-<script src="js/relatorio.js?v=5459bfb"></script>
-<script src="js/relatorio-categorias.js?v=5459bfb"></script>
-<script src="js/painel.js?v=5459bfb"></script>
+<script src="js/data.js?v=2e1ee0e"></script>
+<script src="js/core.js?v=2e1ee0e"></script>
+<script src="js/components.js?v=2e1ee0e"></script>
+<script src="js/widgets.js?v=2e1ee0e"></script>
+<script src="js/carteira-form.js?v=2e1ee0e"></script>
+<script src="js/boas-vindas.js?v=2e1ee0e"></script>
+<script src="js/transacao-form.js?v=2e1ee0e"></script>
+<script src="js/transferencia-form.js?v=2e1ee0e"></script>
+<script src="js/licenca.js?v=2e1ee0e"></script>
+<script src="js/avisos-app.js?v=2e1ee0e"></script>
+<script src="js/compra-loja.js?v=2e1ee0e"></script>
+<script src="js/baixar.js?v=2e1ee0e"></script>
+<script src="js/atualizacao.js?v=2e1ee0e"></script>
+<script src="js/instalar.js?v=2e1ee0e"></script>
+<script src="js/lembrete.js?v=2e1ee0e"></script>
+<script src="js/avaliacao.js?v=2e1ee0e"></script>
+<script src="js/indices.js?v=2e1ee0e"></script>
+<script src="js/investimento-form.js?v=2e1ee0e"></script>
+<script src="js/importar.js?v=2e1ee0e"></script>
+<script src="js/baixar-dados.js?v=2e1ee0e"></script>
+<script src="js/excluir-conta.js?v=2e1ee0e"></script>
+<script src="js/duas-etapas.js?v=2e1ee0e"></script>
+<script src="js/relatorio.js?v=2e1ee0e"></script>
+<script src="js/relatorio-categorias.js?v=2e1ee0e"></script>
+<script src="js/saldo-futuro.js?v=2e1ee0e"></script>
+<script src="js/painel.js?v=2e1ee0e"></script>
 </body>
 </html>

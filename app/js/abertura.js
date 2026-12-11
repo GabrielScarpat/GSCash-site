@@ -6,7 +6,9 @@
    O primeiro quadro é igual à tela fixa do iPhone (LaunchScreen: fundo azul e o símbolo creme
    no centro, no mesmo tamanho), então a passagem não pisca. Num movimento só, a moeda abre e
    fecha, desliza para o lado e o nome GSCASH se revela; depois tudo esmaece e o app aparece.
-   Dura cerca de 1,5 s, ou mais se a página ainda estiver carregando (nunca mais que 4 s).
+   Dura cerca de 1,5 s, ou mais se o Painel ainda não chegou com os dados: ela fica parada no
+   último quadro até ele estar desenhado (nunca mais que 8 s, quando o aviso "Está demorando"
+   aparece no Painel). Fica à vista mesmo enquanto o login é conferido (abertura.css).
    Com "Reduzir movimento" ligado no aparelho, só esmaece.
    ========================================================= */
 
@@ -43,8 +45,14 @@
     if (window.pywebview && window.pywebview.api) return r();
     window.addEventListener('pywebviewready', r, { once: true });
   });
-  // nunca prende ninguém: no máximo 4 s
-  const prontoParaSair = Promise.race([Promise.all([paginaPronta, apiPronta]), esperar(4000)]);
+  // o Painel desenhado com os dados da nuvem (GS.iniciarPagina avisa, em components.js), para não
+  // trocar a abertura pelos blocos de carregamento
+  const painelPronto = new Promise(r => {
+    if (window.GS && GS.paginaPronta) return r();
+    document.addEventListener('gs:pronto', r, { once: true });
+  });
+  // nunca prende ninguém: no máximo 8 s (o mesmo tempo do aviso "Está demorando" do Painel)
+  const prontoParaSair = Promise.race([Promise.all([paginaPronta, apiPronta, painelPronto]), esperar(8000)]);
   const remover = () => tela.remove();
 
   const reduzir = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;

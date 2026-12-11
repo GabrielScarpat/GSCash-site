@@ -88,6 +88,7 @@
     $('periodoProximo').disabled = GS.periodo.noLimite(estado, p);
 
     desenharSaldo(ctx, hoje);
+    desenharFuturo(ctx, prefs, hoje);
 
     // despesas e receitas do período (até hoje)
     const despesas = ini <= fim ? GS.calc.despesasNoPeriodo(ctx.transacoes, ini, fim) : [];
@@ -194,6 +195,39 @@
     $('previstoDif').textContent = dif === 0 ? '' : `${dif > 0 ? '+' : '−'}${GS.moeda(Math.abs(dif))}`;
     $('previstoDif').className = 'num ' + (dif < 0 ? 'neg' : 'pos');
     $('previstoSub').textContent = dif === 0 ? 'nada previsto até o fim do mês' : 'receitas, contas e faturas a vir';
+  }
+
+  // linha "Saldo futuro" e o gráfico dos 90 dias no cartão do saldo (conta em js/saldo-futuro.js).
+  // Arrastar o dedo no gráfico mostra o saldo de cada dia na própria linha; um toque abre a tela.
+  async function desenharFuturo(ctx, prefs, hoje) {
+    const linha = $('futuroLinha'), graf = $('futuroGraf');
+    let dividas = [];
+    try { dividas = await GS.api.listarDividas(); } catch (e) { /* sem dívidas: segue sem elas */ }
+    const r = GS.futuro.calcular(ctx, dividas, hoje, prefs.saldoFuturo);
+    const padrao = `Saldo futuro · próximos ${GS.futuro.DIAS} dias`;
+    let titulo = 'Nenhum dia no vermelho', neg = false;
+    if (r.semEntrada) titulo = 'Lance o salário para prever';
+    else if (r.primeiroNeg) { titulo = `No vermelho a partir de ${GS.dataCurta(r.primeiroNeg.data)}`; neg = true; }
+    linha.innerHTML = `<span><small>${padrao}</small><b class="${neg ? 'neg' : ''}">${titulo}</b></span><span class="seta">${icone('chevron-right')}</span>`;
+    linha.classList.remove('hidden');
+    // sem nenhuma entrada com data, a linha do gráfico só desceria: fica só o convite
+    graf.classList.toggle('hidden', r.semEntrada);
+    if (r.semEntrada) { graf.innerHTML = ''; return; }
+    const cartao = linha.parentElement, cs = getComputedStyle(cartao);
+    const g = GS.futuro.grafico(r, { largura: cartao.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) });
+    graf.innerHTML = g.svg;
+    const sub = linha.querySelector('small'), b = linha.querySelector('b');
+    const SEM = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+    GS.futuro.ligarToque(graf, r, g, {
+      mostra: i => {
+        const d = r.dias[i], dt = GS.parseData(d.data);
+        sub.textContent = i ? `Saldo futuro · ${SEM[dt.getDay()]}, ${GS.dataCurta(dt)}` : 'Saldo futuro · hoje';
+        b.textContent = GS.futuro.inteiro(d.saldo);
+        b.className = d.saldo < 0 ? 'neg num' : 'num';
+      },
+      solta: () => { sub.textContent = padrao; b.textContent = titulo; b.className = neg ? 'neg' : ''; },
+      aoTocar: () => { location.href = 'futuro.html'; },
+    });
   }
 
   // linha "Investido · fora do disponível": total estimado e quanto pode ser resgatado hoje.

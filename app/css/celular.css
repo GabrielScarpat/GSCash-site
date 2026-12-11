@@ -99,6 +99,8 @@
   .barra-celular .aba .nome { max-width: 0; overflow: hidden; white-space: nowrap; opacity: 0; transition: max-width .3s ease, opacity .2s, margin .3s ease; }
   .barra-celular .aba.on { flex: none; padding: 0 13px; color: #fff; }
   .barra-celular .aba.on .nome { max-width: 110px; opacity: 1; margin-left: 7px; }
+  /* Mais com Investimentos ou Dívidas aberta: o ícone da outra tela, apagado ao lado (js/components.js) */
+  .barra-celular .aba.mais .outra { width: 18px; height: 18px; margin-left: 8px; opacity: .45; }
   .barra-celular .aba.indo { color: var(--primary); }
   .barra-celular button.aba { border: 0; background: none; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
   .barra-celular .aba.indo svg { transform: scale(.9); }
@@ -279,6 +281,13 @@
 
   /* confirmação ("Excluir?", "Sair da conta?"): alerta no meio da tela, como o do iOS */
   .modal-backdrop.tem-alerta { place-items: center; padding: 24px; }
+  /* janela no meio da tela (tamanho 'centro': Nova categoria, Nova subcategoria) */
+  .modal-backdrop.no-centro { place-items: center; padding: 16px; }
+  .modal-backdrop.no-centro .modal { width: 100%; margin: 0; border-radius: 30px; max-height: 100%; }
+  .modal-backdrop.no-centro .modal-alca { display: none; }
+  .modal-backdrop.no-centro .modal-head { padding-top: 16px; }
+  .modal-backdrop.no-centro.com-teclado { padding: 8px 16px; }
+  .modal-backdrop.no-centro.com-teclado .modal:not(.lg) { margin: 0; max-height: 100%; }
   /* teclado aberto: o fundo vira só a parte da tela acima do teclado (components.js) e a janela cabe nela */
   .modal-backdrop.com-teclado { padding-top: 8px; }
   .modal-backdrop.com-teclado .modal { max-height: 100%; }

@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <title>Fixos e parcelas · GSCASH</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <!-- app instalável no celular (tela inicial, tela cheia) -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#F3EFE4">
+  <link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="GSCASH">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <script src="js/tema.js?v=2e1ee0e"></script>
+  <link rel="stylesheet" href="css/fonts.css?v=2e1ee0e">
+  <link rel="stylesheet" href="css/estilos.css?v=2e1ee0e">
+  <script src="js/vendor/capacitor.js?v=2e1ee0e"></script>
+  <script src="js/vendor/supabase.js?v=2e1ee0e"></script>
+  <script src="js/supabase.js?v=2e1ee0e"></script>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a href="index.html" class="logo"><span class="logo-mark"></span>GSCASH</a>
+    <ul class="nav-links">
+      <li><a href="index.html" data-nav="painel">Painel</a></li>
+      <li><a href="transacoes.html" data-nav="transacoes">Transações</a></li>
+      <li><a href="carteiras.html" data-nav="carteiras">Carteiras</a></li>
+      <li><a href="faturas.html" data-nav="faturas">Faturas</a></li>
+      <li><a href="categorias.html" data-nav="categorias">Categorias</a></li>
+      <li><a href="investimentos.html" data-nav="investimentos">Investimentos</a></li>
+      <li><a href="dividas.html" data-nav="dividas">Dívidas</a></li>
+    </ul>
+    <div class="topbar-acoes">
+      <button type="button" class="btn btn-outline" data-acao="transferir" title="Transferir entre contas"><span data-icon="transfer"></span><span class="rotulo">Transferir</span></button>
+      <button type="button" class="btn btn-primary" data-acao="novo-gasto"><span data-icon="plus"></span>Nova transação</button>
+    </div>
+  </div>
+</header>
+
+<main class="page">
+  <div class="container stack">
+
+    <div class="page-head fut-head">
+      <a class="fut-voltar fx-voltar" href="futuro.html" id="fxVoltar"><span data-icon="chevron-left"></span><span id="fxVoltarTxt">Saldo futuro</span></a>
+      <div>
+        <h1 class="page-title" id="fxTitulo">Fixos e parcelas</h1>
+        <p class="page-meta" id="fxSub">O que sai todo mês e o que ainda falta pagar no cartão</p>
+      </div>
+    </div>
+
+    <div class="fut fx" id="fixos" aria-live="polite"></div>
+
+  </div>
+</main>
+
+<script src="js/data.js?v=2e1ee0e"></script>
+<script src="js/core.js?v=2e1ee0e"></script>
+<script src="js/components.js?v=2e1ee0e"></script>
+<script src="js/widgets.js?v=2e1ee0e"></script>
+<script src="js/carteira-form.js?v=2e1ee0e"></script>
+<script src="js/boas-vindas.js?v=2e1ee0e"></script>
+<script src="js/transacao-form.js?v=2e1ee0e"></script>
+<script src="js/transferencia-form.js?v=2e1ee0e"></script>
+<script src="js/licenca.js?v=2e1ee0e"></script>
+<script src="js/avisos-app.js?v=2e1ee0e"></script>
+<script src="js/compra-loja.js?v=2e1ee0e"></script>
+<script src="js/baixar.js?v=2e1ee0e"></script>
+<script src="js/atualizacao.js?v=2e1ee0e"></script>
+<script src="js/instalar.js?v=2e1ee0e"></script>
+<script src="js/lembrete.js?v=2e1ee0e"></script>
+<script src="js/avaliacao.js?v=2e1ee0e"></script>
+<script src="js/importar.js?v=2e1ee0e"></script>
+<script src="js/baixar-dados.js?v=2e1ee0e"></script>
+<script src="js/excluir-conta.js?v=2e1ee0e"></script>
+<script src="js/duas-etapas.js?v=2e1ee0e"></script>
+<script src="js/saldo-futuro.js?v=2e1ee0e"></script>
+<script src="js/fixos.js?v=2e1ee0e"></script>
+</body>
+</html>

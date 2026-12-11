@@ -145,7 +145,13 @@ window.GS = window.GS || {};
     });
     q('[data-slot="destino"]').append(destino.el);
 
-    const taxa = () => Number(String(q('#invTaxa').value).replace(/\./g, '').replace(',', '.')) || 0;
+    // "6,2", "6.2" e "1.234,5" valem: o último ponto ou vírgula é a casa decimal (taxa nunca chega a mil,
+    // então um ponto sozinho é decimal; antes ele era apagado e "6.2" virava 62%)
+    const taxa = () => {
+      const s = String(q('#invTaxa').value).replace(/[^\d.,]/g, '');
+      const i = Math.max(s.lastIndexOf(','), s.lastIndexOf('.'));
+      return Number(i < 0 ? s : `${s.slice(0, i).replace(/[.,]/g, '')}.${s.slice(i + 1)}`) || 0;
+    };
 
     function pintarTipo() {
       corpo.querySelectorAll('[data-tipo]').forEach(b => { const on = b.dataset.tipo === tipo; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });

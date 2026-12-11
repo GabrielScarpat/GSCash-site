@@ -582,8 +582,10 @@ window.GS = window.GS || {};
     db.recorrencias = db.recorrencias || [];   // cópia ou dados de antes das regras de repetição
     db.investimentos = db.investimentos || [];
     db.dividas = db.dividas || [];
-    cache = db;
+    // o gravado é o da nuvem (antes de tirar as previsões vencidas): a próxima gravação tira de lá também
     gravado = fotografia(paraLinhas(db));
+    tirarPrevistasVencidas(db);
+    cache = db;
     guardarCopia();
   }
 
@@ -622,7 +624,10 @@ window.GS = window.GS || {};
     const versao = mudancas;
     gravando.then(baixar).then(({ db }) => {
       if (versao !== mudancas) return;   // a pessoa gravou algo enquanto isso: o que vale é o que ela fez
-      if (JSON.stringify(db) === JSON.stringify(cache)) return guardarCopia();
+      // as previsões vencidas que ainda estão na nuvem não contam como mudança (aqui elas já saíram)
+      const comoFica = copia(db);
+      tirarPrevistasVencidas(comoFica);
+      if (JSON.stringify(comoFica) === JSON.stringify(cache)) return guardarCopia();
       aplicar(db);
       if (GS.notificarMudanca) GS.notificarMudanca();
     }).catch(e => {
@@ -969,6 +974,21 @@ window.GS = window.GS || {};
     db.transacoes = db.transacoes.filter(t => t.id !== `${id}-vr` && t.id !== `${id}-vt`);
   }
 
+  // A previsão do vencimento é uma estimativa (antes de impostos) para o Saldo futuro. Chegou o dia e
+  // ninguém confirmou: ela sairia do futuro e entraria no saldo da conta e nas receitas como se o dinheiro
+  // tivesse chegado. Sai da memória ao carregar; a nuvem acompanha na próxima gravação.
+  // O investimento continua pedindo a confirmação, com o valor que tinha no vencimento.
+  function tirarPrevistasVencidas(db) {
+    const hojeIso = GS.isoData(hoje());
+    const vencidas = new Set((db.investimentos || [])
+      .filter(v => !v.resgatadoEm && v.vencimento && v.vencimento <= hojeIso).map(v => v.id));
+    if (!vencidas.size) return;
+    db.transacoes = (db.transacoes || []).filter(t => {
+      const m = /^(.+)-v[rt]$/.exec(t.id || '');
+      return !(m && vencidas.has(m[1]) && t.data <= hojeIso);
+    });
+  }
+
   // ganho -> receita "Rendimentos" na carteira do investimento; perda -> gasto
   function lancamentoDoGanho(db, carteira, ganho, data) {
     const tipo = ganho > 0 ? 'receita' : 'despesa';
@@ -983,6 +1003,75 @@ window.GS = window.GS || {};
       categoriaId: cat.id, subcategoriaId: null, carteiraId: carteira.id, forma: 'debito', parcelas: 1,
       id: novoId('t'), criadoEm: Date.now(),
     };
+  }
+
+  /* ---------- Investimentos: o que anda junto com uma aplicação ou um resgate ----------
+     Um resgate grava o rendimento (ou a perda) e mexe no investimento (valor informado à mão, data do
+     resgate total). Apagar ou editar a transferência sozinha deixava isso para trás: o valor do
+     investimento ficava menor que o dinheiro aplicado, e cada resgate seguinte virava uma "Perda". */
+
+  // investimento de uma transferência (aplicação: é o destino; resgate: é a origem)
+  const invDaTransferencia = (db, t) => (t && t.tipo === 'transferencia'
+    && db.carteiras.find(c => c.tipo === 'investimento' && (c.id === t.destinoId || c.id === t.carteiraId))) || null;
+  // quanto a transferência põe (+) ou tira (-) do investimento
+  const efeitoNoInv = (t, invId) => (t.destinoId === invId ? t.valor : t.carteiraId === invId ? -t.valor : 0);
+
+  // o rendimento/perda gravado com o resgate: id do resgate + "r" (os de agora e os importados);
+  // os antigos, pela carteira, pela data e por terem sido criados no mesmo instante
+  function ganhoDoResgate(db, t) {
+    const inv = invDaTransferencia(db, t);
+    if (!inv || t.carteiraId !== inv.id) return null;
+    return db.transacoes.find(x => x.id === `${t.id}r`)
+      || db.transacoes.find(x => (x.tipo === 'receita' || x.tipo === 'despesa') && x.carteiraId === inv.id && x.data === t.data
+        && /^(Rendimento|Perda) · /.test(x.titulo || '') && Math.abs((x.criadoEm || 0) - (t.criadoEm || 0)) <= 50) || null;
+  }
+
+  // O valor informado à mão (valorAtual, no dia valorAtualEm) já leva o que entrou e saiu até esse dia;
+  // o que vem depois o cálculo soma sozinho. Mudar uma transferência até esse dia muda o valor junto.
+  function ajustarValorManual(db, invId, delta, data) {
+    const inv = db.investimentos.find(v => v.id === invId);
+    if (!inv || inv.valorAtual == null || !inv.valorAtualEm || !delta || data > inv.valorAtualEm) return;
+    inv.valorAtual = Math.max(0, Math.round(inv.valorAtual + delta));
+  }
+
+  // tira transações (com o rendimento/perda dos resgates e os acertos no investimento).
+  // Devolve o que saiu e como os investimentos estavam antes, para o "Desfazer".
+  function tirarTransacoes(db, ids) {
+    const alvo = new Set(ids);
+    db.transacoes.filter(t => alvo.has(t.id)).forEach(t => { const g = ganhoDoResgate(db, t); if (g) alvo.add(g.id); });
+    const removidas = db.transacoes.filter(x => alvo.has(x.id));
+    const antes = copia(db.investimentos);
+    removidas.forEach(t => {
+      const inv = invDaTransferencia(db, t);
+      if (!inv) return;
+      ajustarValorManual(db, inv.id, -efeitoNoInv(t, inv.id), t.data);
+      const info = db.investimentos.find(v => v.id === inv.id);
+      // era o resgate total: o investimento volta para a lista dos ativos
+      if (info && info.resgatadoEm && t.carteiraId === inv.id && info.resgatadoEm === t.data) info.resgatadoEm = null;
+    });
+    db.transacoes = db.transacoes.filter(x => !alvo.has(x.id));
+    const mudaram = new Set(db.investimentos.filter(v => JSON.stringify(v) !== JSON.stringify(antes.find(a => a.id === v.id))).map(v => v.id));
+    return { removidas, invs: antes.filter(v => mudaram.has(v.id)) };
+  }
+
+  // editou uma aplicação ou um resgate: o valor informado à mão e o rendimento/perda do resgate acompanham
+  function acertarInvestimento(db, antes, depois, ganho) {
+    const invAntes = invDaTransferencia(db, antes), invDepois = invDaTransferencia(db, depois);
+    if (invAntes) ajustarValorManual(db, invAntes.id, -efeitoNoInv(antes, invAntes.id), antes.data);
+    if (invDepois) ajustarValorManual(db, invDepois.id, efeitoNoInv(depois, invDepois.id), depois.data);
+    if (!invAntes || antes.carteiraId !== invAntes.id) return;   // não era um resgate
+    const info = db.investimentos.find(v => v.id === invAntes.id);
+    const total = !!(info && info.resgatadoEm && info.resgatadoEm === antes.data);
+    if (total) info.resgatadoEm = depois.carteiraId === invAntes.id ? depois.data : null;
+    if (!ganho) return;
+    // total: o ganho é o que entrou menos o que havia; parcial: proporcional ao que saiu
+    const sinal = ganho.tipo === 'receita' ? 1 : -1;
+    const novoGanho = depois.carteiraId !== invAntes.id ? 0
+      : total ? sinal * ganho.valor + (depois.valor - antes.valor)
+      : Math.round(sinal * ganho.valor * depois.valor / antes.valor);
+    db.transacoes = db.transacoes.filter(x => x.id !== ganho.id);
+    const carteira = db.carteiras.find(c => c.id === invAntes.id);
+    if (novoGanho && carteira) db.transacoes.push({ ...lancamentoDoGanho(db, carteira, novoGanho, depois.data), id: ganho.id, criadoEm: ganho.criadoEm });
   }
 
   // lançamento de uma dívida na carteira: receita (entrou dinheiro) ou gasto (saiu), categoria "Dívidas"
@@ -1127,8 +1216,9 @@ window.GS = window.GS || {};
 
     excluirTransacao(id) {
       const db = carregar();
-      lembrarExclusao('transacoes', db.transacoes.filter(x => x.id === id), { regras: copia(db.recorrencias) });
-      db.transacoes = db.transacoes.filter(x => x.id !== id);
+      const regras = copia(db.recorrencias);
+      const { removidas, invs } = tirarTransacoes(db, [id]);
+      lembrarExclusao('transacoes', removidas, { regras, invs });
       limparRegras(db);
       salvar();
       return responder(true);
@@ -1156,9 +1246,9 @@ window.GS = window.GS || {};
     // várias de uma vez (ex.: "esta e as próximas" de uma transação recorrente)
     excluirTransacoes(ids) {
       const db = carregar();
-      const alvo = new Set(ids);
-      lembrarExclusao('transacoes', db.transacoes.filter(x => alvo.has(x.id)), { regras: copia(db.recorrencias) });
-      db.transacoes = db.transacoes.filter(x => !alvo.has(x.id));
+      const regras = copia(db.recorrencias);
+      const { removidas, invs } = tirarTransacoes(db, ids);
+      lembrarExclusao('transacoes', removidas, { regras, invs });
       limparRegras(db);
       salvar();
       return responder(true);
@@ -1180,6 +1270,8 @@ window.GS = window.GS || {};
         (u.regras || []).filter(r => series.has(r.id)).forEach(r => {
           db.recorrencias = db.recorrencias.filter(x => x.id !== r.id).concat(r);
         });
+        // o investimento volta como estava (valor informado à mão, resgate total)
+        (u.invs || []).forEach(v => { const inv = db.investimentos.find(x => x.id === v.id); if (inv) Object.assign(inv, v); });
       }
       else lista.splice(Math.min(u.posicao ?? lista.length, lista.length), 0, ...voltam); // volta para o mesmo lugar da lista
       if (u.tipo === 'carteiras') {
@@ -1218,7 +1310,10 @@ window.GS = window.GS || {};
       const novo = limparTransferencia(dados);
       const erro = validarTransferencia(db, novo);
       if (erro) return falhar(erro);
+      const antes = { ...t };
+      const ganho = ganhoDoResgate(db, t);
       Object.assign(t, novo, { titulo: t.titulo || novo.titulo });   // "Aplicação · CDB Inter" continua
+      acertarInvestimento(db, antes, t, ganho);
       salvar();
       return responder(t);
     },
@@ -1702,12 +1797,17 @@ window.GS = window.GS || {};
       removerPrevistas(db, id);
       const contabil = GS.calc.saldoCarteira(carteira, db.transacoes, data);
       const estimado = Math.round(Number(dados.estimado) || 0);
-      const ganho = dados.total ? valor - contabil
-        : estimado > 0 ? Math.round(valor * (estimado - contabil) / estimado) : 0;
-      if (ganho) db.transacoes.push(lancamentoDoGanho(db, carteira, ganho, data));
+      // parcial: o que caiu na conta veio sem o imposto; o que saiu do investimento (bruto) é mais que isso
+      const parcial = dados.total ? null : GS.indices && GS.indices.resgateParcial
+        ? GS.indices.resgateParcial(db.investimentos.find(v => v.id === id), carteira, db.transacoes, { valor, estimado, contabil, data })
+        : { bruto: valor, imposto: 0, ganho: estimado > 0 ? Math.round(valor * (estimado - contabil) / estimado) : 0 };
+      const ganho = dados.total ? valor - contabil : parcial.ganho;
+      const idResgate = novoId('t');
+      // o rendimento/perda leva o id do resgate + "r": apagar ou editar o resgate leva ele junto
+      if (ganho) db.transacoes.push({ ...lancamentoDoGanho(db, carteira, ganho, data), id: `${idResgate}r` });
       db.transacoes.push({
         ...limparTransferencia({ valor, data, origemId: carteira.id, destinoId: destino.id }),
-        titulo: `Resgate · ${carteira.nome}`, id: novoId('t'), criadoEm: Date.now() + 1,
+        titulo: `Resgate · ${carteira.nome}`, id: idResgate, criadoEm: Date.now() + 1,
       });
       let inv = db.investimentos.find(v => v.id === id);
       if (!inv) {
@@ -1715,12 +1815,15 @@ window.GS = window.GS || {};
         db.investimentos.push(inv);
       }
       if (dados.total) inv.resgatadoEm = data;
-      else if (inv.valorAtual != null) {   // o valor informado à mão diminui o que saiu
-        inv.valorAtual = Math.max(0, estimado - valor);
+      else if (inv.indexador === 'poupanca') { /* a conta da poupança tira o saque dos depósitos sozinha */ }
+      else if (inv.valorAtual != null || parcial.imposto) {
+        // o que fica é o que valia menos o que saiu, imposto incluído (só a transferência, sem ele,
+        // deixaria o imposto contado como se ainda estivesse aplicado)
+        inv.valorAtual = Math.max(0, estimado - parcial.bruto);
         inv.valorAtualEm = data;
       }
       salvar();
-      return responder({ ganho });
+      return responder({ ganho, imposto: parcial ? parcial.imposto : 0 });
     },
 
     // apaga o investimento e tudo o que foi lançado nele (aplicação, rendimentos, resgates)

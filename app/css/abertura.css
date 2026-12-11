@@ -14,6 +14,9 @@
   place-items: center;
   background: #1D3A5E;
   color: #F3EFE4;
+  /* o supabase.js esconde a página (visibility: hidden) até conferir o login, o que pode levar
+     alguns segundos; sem isto a abertura sumia junto e a animação rodava escondida */
+  visibility: visible;
   transition: opacity .3s ease;
 }
 .abertura.saindo { opacity: 0; pointer-events: none; }

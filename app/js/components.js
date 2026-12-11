@@ -71,7 +71,8 @@ window.GS = window.GS || {};
   // perguntam antes de fechar. Salvar e "Cancelar" ([data-fechar]) fecham direto.
   GS.abrirModal = function ({ titulo, corpo, rodape, tamanho = '', rodapeClasse = '', aoFechar, avisoDescarte }) {
     const idTitulo = 'm' + Math.random().toString(36).slice(2, 8);
-    const fundo = el('div', `modal-backdrop${/(^|\s)alerta(\s|$)/.test(tamanho) ? ' tem-alerta' : ''}`);
+    // tamanho 'centro': a janela fica no meio da tela em qualquer tamanho (no celular ela não sobe de baixo)
+    const fundo = el('div', `modal-backdrop${/(^|\s)alerta(\s|$)/.test(tamanho) ? ' tem-alerta' : ''}${/(^|\s)centro(\s|$)/.test(tamanho) ? ' no-centro' : ''}`);
     fundo.innerHTML = `
       <div class="modal ${tamanho}" role="dialog" aria-modal="true" aria-labelledby="${idTitulo}">
         <div class="modal-alca" aria-hidden="true"></div>
@@ -252,7 +253,10 @@ window.GS = window.GS || {};
      criar(texto): com busca, oferece "Criar “texto”" quando nada tem esse nome;
                    devolve (ou promete) a nova opção { valor, rotulo }, ou null   */
 
-  GS.criarSelect = function ({ opcoes = [], valor = null, placeholder = 'Selecione', aoMudar, rotuloAria, busca = false, criar = null }) {
+  // nova = { rotulo, dica?, rotuloCriar(termo), abrir(termo) }: linha fixa no fim da lista ("Nova categoria").
+  //   Digitou um nome que não existe: a linha vira rotuloCriar(termo). abrir(termo) devolve a opção criada
+  //   ({ valor, rotulo, icone }) ou null (desistiu). dica pode ser uma função (muda com o resto do formulário).
+  GS.criarSelect = function ({ opcoes = [], valor = null, placeholder = 'Selecione', aoMudar, rotuloAria, busca = false, criar = null, nova = null }) {
     const raiz = el('div', 'select');
     const botao = el('button', 'input select-btn');
     botao.type = 'button';
@@ -279,7 +283,7 @@ window.GS = window.GS || {};
     let atual = valor;
     let foco = -1;
     let termo = '';
-    let itens = []; // o que aparece na lista: { o } ou { criar: texto }
+    let itens = []; // o que aparece na lista: { o }, { criar: texto } ou { nova: texto }
 
     const marcador = o => (o.icone ? icone(o.icone) : o.cor ? `<span class="dot" style="background:${o.cor}"></span>` : '');
     const caminho = o => `<span class="caminho">${esc(o.pai)}${icone('chevron-right')}${esc(o.rotulo)}</span>`;
@@ -296,7 +300,9 @@ window.GS = window.GS || {};
       const t = GS.normalizar(termo.trim());
       // na busca, opções apagadas ("Nenhuma") saem para o Enter pegar o primeiro resultado de verdade
       itens = opcoes.filter(o => !t || (!o.apagado && GS.normalizar(`${o.pai || ''} ${o.rotulo}`).includes(t))).map(o => ({ o }));
-      if (criar && t && !opcoes.some(o => !o.apagado && GS.normalizar(o.rotulo) === t)) itens.push({ criar: termo.trim() });
+      const naoExiste = t && !opcoes.some(o => !o.apagado && GS.normalizar(o.rotulo) === t);
+      if (criar && naoExiste) itens.push({ criar: termo.trim() });
+      if (nova) itens.push({ nova: naoExiste ? termo.trim() : '' });
     }
 
     function pintarLista() {
@@ -305,6 +311,10 @@ window.GS = window.GS || {};
         ? itens.map((it, k) => {
             const classe = k === foco ? 'focus' : '';
             if (it.criar) return `<li role="option" data-k="${k}" class="criar ${classe}">${icone('plus')}<span>Criar “${esc(it.criar)}”</span></li>`;
+            if (it.nova !== undefined) {
+              const dica = typeof nova.dica === 'function' ? nova.dica() : nova.dica;
+              return `<li role="option" data-k="${k}" class="criar nova ${classe}">${icone('plus')}<span>${esc(it.nova ? nova.rotuloCriar(it.nova) : nova.rotulo)}</span>${dica && !it.nova ? `<small>${esc(dica)}</small>` : ''}</li>`;
+            }
             const o = it.o;
             // na busca, a opção de um grupo mostra o caminho inteiro em vez de ficar recuada
             const recuo = o.pai && !buscando;
@@ -335,7 +345,7 @@ window.GS = window.GS || {};
       if (busca) {
         const o = opcoes.find(x => x.valor === atual);
         entrada.value = '';
-        entrada.placeholder = o && !o.apagado ? o.rotulo : (criar ? 'Buscar ou criar…' : 'Buscar…');
+        entrada.placeholder = o && !o.apagado ? o.rotulo : (criar || nova ? 'Buscar ou criar…' : 'Buscar…');
         botao.classList.add('hidden');
         campo.classList.remove('hidden');
         // no celular o teclado só abre se a pessoa tocar na busca: abrir sozinho cobria o fim da lista
@@ -398,10 +408,10 @@ window.GS = window.GS || {};
       const it = itens[k];
       if (!it) return;
       let o = it.o;
-      if (it.criar) {
+      if (it.criar || it.nova !== undefined) {
         fechar();
         botao.focus();
-        o = await Promise.resolve(criar(it.criar)).catch(() => null);
+        o = await Promise.resolve(it.criar ? criar(it.criar) : nova.abrir(it.nova)).catch(() => null);
         if (!o) return;
         if (!opcoes.some(x => x.valor === o.valor)) opcoes = [...opcoes, o];
       }
@@ -1085,6 +1095,9 @@ window.GS = window.GS || {};
   const ICONE_ABA = { painel: 'painel', transacoes: 'list', carteiras: 'carteira', faturas: 'cartao', categorias: 'etiqueta', investimentos: 'trending', dividas: 'pessoas' };
   // telas que no celular ficam dentro da aba "Mais" (no computador continuam no menu do topo)
   const NO_MAIS = { investimentos: 'Aplicações e rendimento', dividas: 'Quem você deve e quem te deve' };
+  // telas fora do menu, que se abrem de dentro de outra: a aba dessa outra fica marcada
+  // (Saldo futuro e Fixos e parcelas abrem pelo cartão do Painel). Tocar nela volta para ela.
+  const DENTRO_DE = { futuro: 'painel' };
 
   function barraCelular(pagina) {
     const links = [...document.querySelectorAll('.nav-links a')];
@@ -1092,15 +1105,19 @@ window.GS = window.GS || {};
     const principais = links.filter(a => !(a.dataset.nav in NO_MAIS));
     const extras = links.filter(a => a.dataset.nav in NO_MAIS);
     const naExtra = extras.find(a => a.dataset.nav === pagina);
+    const marcada = DENTRO_DE[pagina] || pagina;
     const barra = el('nav', 'barra-celular');
     barra.setAttribute('aria-label', 'Telas do GSCASH');
-    const aba = (a, ativa) => `<a class="aba${ativa ? ' on' : ''}" href="${esc(a.getAttribute('href'))}"${ativa ? ' aria-current="page"' : ''}>`
+    const aba = (a, ativa) => `<a class="aba${ativa ? ' on' : ''}" href="${esc(a.getAttribute('href'))}"${ativa && marcada === pagina ? ' aria-current="page"' : ''}>`
       + `${icone(ICONE_ABA[a.dataset.nav] || 'list')}<span class="nome">${esc(a.textContent.trim())}</span></a>`;
-    // a aba Mais: com uma das telas dela aberta, mostra o ícone e o nome dessa tela
+    // a aba Mais: com uma das telas dela aberta, mostra o ícone dessa tela e, apagado ao lado, o da outra,
+    // para dizer que tocar ali leva até ela (o nome não cabe junto: são 6 abas)
+    const outras = naExtra ? extras.filter(a => a !== naExtra) : [];
     const mais = !extras.length ? '' : naExtra
-      ? `<button type="button" class="aba mais on" aria-haspopup="menu" aria-expanded="false" aria-current="page">${icone(ICONE_ABA[naExtra.dataset.nav])}<span class="nome">${esc(naExtra.textContent.trim())}</span></button>`
+      ? `<button type="button" class="aba mais on" aria-haspopup="menu" aria-expanded="false" aria-current="page" aria-label="${esc(naExtra.textContent.trim())}. Abrir ${esc(outras.map(a => a.textContent.trim()).join(', '))}">`
+        + `${icone(ICONE_ABA[naExtra.dataset.nav])}${outras.map(a => icone(ICONE_ABA[a.dataset.nav]).replace('<svg ', '<svg class="outra" ')).join('')}</button>`
       : `<button type="button" class="aba mais" aria-haspopup="menu" aria-expanded="false" aria-label="Mais">${icone('mais-h')}<span class="nome">Mais</span></button>`;
-    barra.innerHTML = '<span class="gota" aria-hidden="true"></span>' + principais.map(a => aba(a, a.dataset.nav === pagina)).join('') + mais;
+    barra.innerHTML = '<span class="gota" aria-hidden="true"></span>' + principais.map(a => aba(a, a.dataset.nav === marcada)).join('') + mais;
     const fab = el('button', 'fab-novo', icone('plus'));
     fab.type = 'button';
     fab.dataset.acao = 'novo-gasto';
@@ -1126,7 +1143,7 @@ window.GS = window.GS || {};
     barra.addEventListener('click', e => {
       const aba = e.target.closest('.aba');
       if (!aba || aba.classList.contains('mais')) return;   // o Mais abre o menu (ligarMenuMais)
-      if (aba === ativa) e.preventDefault();
+      if (aba === ativa && !DENTRO_DE[pagina]) e.preventDefault();
       else aba.classList.add('indo');
     });
     // voltou pelo botão "voltar" do navegador: a página reaparece como estava
@@ -1210,16 +1227,30 @@ window.GS = window.GS || {};
 
   // o ícone de traço do GSCASH (o mesmo do site) desenhado numa imagem PNG de 25pt em 3x, preto sobre
   // transparente: o iPhone pinta com a cor da aba (azul na aberta, cinza nas outras). Devolve o base64.
-  function imagemDoIcone(nome) {
+  // outras = ícones que vão ao lado, menores e apagados (a aba Mais com uma tela dela aberta)
+  function imagemDoIcone(nome, outras = []) {
     const lado = 75;
-    const svg = icone(nome).replace('<svg ', `<svg xmlns="http://www.w3.org/2000/svg" width="${lado}" height="${lado}" `).replace(/currentColor/g, '#000');
+    let svg = icone(nome).replace('<svg ', `<svg xmlns="http://www.w3.org/2000/svg" width="${lado}" height="${lado}" `).replace(/currentColor/g, '#000');
+    let largura = lado;
+    if (outras.length) {
+      // mesmas medidas da barra HTML: ícone de 22, vão de 8, os outros com 18 e 45% de opacidade
+      const vao = 8, menor = 18, passo = vao + menor, total = 22 + outras.length * passo;
+      const corpo = n => icone(n).replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');
+      const tracos = 'fill="none" stroke="#000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"';
+      largura = Math.round(lado * total / 22);
+      svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${largura}" height="${lado}" viewBox="0 0 ${total} 22">`
+        + `<g ${tracos} transform="scale(${22 / 24})">${corpo(nome)}</g>`
+        + outras.map((n, i) => `<g ${tracos} opacity=".45" transform="translate(${22 + vao + i * passo} 2) scale(${menor / 24})">${corpo(n)}</g>`).join('')
+        + '</svg>';
+    }
     return new Promise(resolve => {
       const img = new Image();
       img.onload = () => {
         try {
           const tela = document.createElement('canvas');
-          tela.width = tela.height = lado;
-          tela.getContext('2d').drawImage(img, 0, 0, lado, lado);
+          tela.width = largura;
+          tela.height = lado;
+          tela.getContext('2d').drawImage(img, 0, 0, largura, lado);
           resolve(tela.toDataURL('image/png').split(',')[1]);
         } catch (e) { resolve(null); }
       };
@@ -1254,15 +1285,17 @@ window.GS = window.GS || {};
     });
     nativa.addListener('novo', () => { const fab = document.querySelector('.fab-novo'); if (fab) fab.click(); });
     const nome = a => a.textContent.trim();
-    // a aba Mais: com uma tela dela aberta, mostra o ícone e o nome dessa tela (como na barra HTML)
+    // a aba Mais: com uma tela dela aberta, mostra o nome e o ícone dessa tela com o da outra apagado ao lado
+    // (como na barra HTML)
+    const outras = naExtra ? extras.filter(a => a !== naExtra).map(a => ICONE_ABA[a.dataset.nav]) : [];
     const mais = extras.length ? { id: 'mais', titulo: naExtra ? nome(naExtra) : 'Mais', icone: naExtra ? ICONE_ABA[naExtra.dataset.nav] : 'mais-h',
-      icones: naExtra ? SIMBOLOS_ABA[naExtra.dataset.nav] : SIMBOLOS_ABA.mais } : null;
+      outras, icones: naExtra ? SIMBOLOS_ABA[naExtra.dataset.nav] : SIMBOLOS_ABA.mais } : null;
     const abasNativas = [...principais.map(a => ({ id: a.dataset.nav, titulo: nome(a), icone: ICONE_ABA[a.dataset.nav] || 'list', icones: SIMBOLOS_ABA[a.dataset.nav] || ['circle'] })), ...(mais ? [mais] : [])];
     const menu = extras.map(a => ({ id: a.dataset.nav, titulo: nome(a), subtitulo: NO_MAIS[a.dataset.nav], icone: ICONE_ABA[a.dataset.nav], icones: SIMBOLOS_ABA[a.dataset.nav] || ['circle'] }));
     // o nome aparece só na aba aberta, como na barra do site no celular (o plugin cuida disso)
-    Promise.all([...abasNativas, ...menu].map(x => imagemDoIcone(x.icone))).then(imagens => nativa.mostrar({
+    Promise.all([...abasNativas, ...menu].map(x => imagemDoIcone(x.icone, x.outras))).then(imagens => nativa.mostrar({
       abas: abasNativas.map((x, i) => ({ id: x.id, titulo: x.titulo, imagem: imagens[i], icones: x.icones })),
-      ativa: naExtra ? 'mais' : pagina,
+      ativa: naExtra ? 'mais' : (DENTRO_DE[pagina] || pagina),
       // o Mais não troca de tela: abre o menu de vidro com estas opções (a da tela aberta fica marcada)
       menu: { id: 'mais', aberta: naExtra ? pagina : null, itens: menu.map((x, i) => ({ id: x.id, titulo: x.titulo, subtitulo: x.subtitulo, imagem: imagens[abasNativas.length + i], icones: x.icones })) },
       botao: true,
@@ -1490,9 +1523,9 @@ window.GS = window.GS || {};
     const olho = olhoDoTopo();
 
     document.querySelectorAll('.nav-links a').forEach(a => {
-      const ativo = a.dataset.nav === pagina;
+      const ativo = a.dataset.nav === (DENTRO_DE[pagina] || pagina);
       a.classList.toggle('active', ativo);
-      if (ativo) a.setAttribute('aria-current', 'page');
+      if (ativo && a.dataset.nav === pagina) a.setAttribute('aria-current', 'page');
     });
 
     document.querySelectorAll('[data-acao="novo-gasto"]').forEach(b =>
@@ -1531,6 +1564,8 @@ window.GS = window.GS || {};
     }
     const lento = setTimeout(() => problema('Está demorando mais que o normal.', 'Verifique sua conexão com a internet.'), 8000);
     let primeira = true;
+    // a abertura animada (js/abertura.js) espera este aviso para sair: o Painel já com os dados
+    const avisarPronta = () => { GS.paginaPronta = true; document.dispatchEvent(new Event('gs:pronto')); };
 
     const rodar = () => preparar.then(() => { if (olho) olho.pintar(); }).then(desenhar).then(() => {
       if (!primeira) return;
@@ -1538,11 +1573,13 @@ window.GS = window.GS || {};
       clearTimeout(lento);
       main.classList.remove('carregando');
       aviso.remove();
+      avisarPronta();
     }).catch(err => {
       console.error(err);
       if (primeira) {
         clearTimeout(lento);
         problema('Não foi possível carregar seus dados.', 'Verifique sua conexão com a internet.');
+        avisarPronta();
         return;
       }
       GS.toast('Não foi possível carregar os dados.', 'erro');

@@ -1,0 +1,233 @@
+/* =========================================================
+   Saldo futuro: tela (futuro.html) e a linha com gráfico no cartão do Painel
+   ========================================================= */
+
+/* cores do gráfico (js/saldo-futuro.js): no cartão azul do celular elas viram creme e coral */
+:root {
+  --f-pos: var(--entrou);
+  --f-neg: var(--saiu);
+  --f-zero: var(--muted);
+  --f-sub: var(--muted);
+  --f-txt: var(--text);
+  --f-linha: var(--border);
+  --f-anel: var(--surface);
+  --f-seta: var(--surface-2);
+}
+
+.fut-grafico svg, .fut-graf svg { display: block; width: 100%; height: auto; overflow: visible; touch-action: pan-y; cursor: crosshair; user-select: none; -webkit-user-select: none; }
+.fut-graf text, .futuro-graf text { font-family: var(--font); }
+.fut-graf .eixo, .futuro-graf .eixo { font-size: 10px; fill: var(--f-sub); }
+.fut-graf .marca, .futuro-graf .marca { font-size: 11px; font-weight: 600; fill: var(--f-txt); }
+.fut-graf .marca.neg, .futuro-graf .marca.neg { fill: var(--f-neg); }
+
+/* ---------- Tela ---------- */
+
+.fut-head { display: grid; gap: 6px; }
+.fut-voltar { display: none; align-items: center; gap: 2px; color: var(--primary); font-size: 15px; font-weight: 500; text-decoration: none; }
+.fut-voltar svg { width: 20px; height: 20px; }
+
+.fut { display: grid; gap: 16px; max-width: 720px; grid-template-columns: minmax(0, 1fr); }
+.fut .card { padding: 20px; }
+.fut-apagado { opacity: .45; }
+
+.fut-link { all: unset; box-sizing: border-box; flex: none; color: var(--primary); font-weight: 600; font-size: 14.5px; cursor: pointer; padding: 6px 0; }
+.fut-link:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 4px; }
+
+/* hoje, 30 e 90 dias + aviso */
+.fut-tres { display: grid; grid-template-columns: auto auto auto; justify-content: space-between; gap: 8px; }
+.fut-tres div { display: grid; gap: 3px; }
+.fut-tres small { font-size: 13px; color: var(--muted); }
+.fut-tres b { font-size: 18px; font-weight: 700; letter-spacing: -.01em; white-space: nowrap; }
+.fut-tres div:first-child b { font-size: 22px; }
+.fut-alerta { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); display: grid; grid-template-columns: 22px 1fr; gap: 10px; }
+.fut-alerta svg { width: 20px; height: 20px; color: var(--saiu); margin-top: 1px; }
+.fut-alerta.ok svg { color: var(--entrou); }
+.fut-alerta strong { font-size: 15px; font-weight: 600; display: block; }
+.fut-alerta span { font-size: 13.5px; color: var(--text-2); line-height: 1.45; }
+
+/* gráfico */
+.fut-toque { font-size: 13px; color: var(--muted); margin: 0 0 8px; min-height: 18px; }
+.fut-toque b { font-weight: 600; color: var(--text); }
+.fut-toque b.neg { color: var(--saiu); }
+
+/* Entra e sai */
+.fut .fut-es { padding: 0; }
+.fut-es-cab { all: unset; box-sizing: border-box; width: 100%; display: grid; gap: 8px; padding: 18px 20px; cursor: pointer; }
+.fut-es-cab:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; border-radius: var(--radius-lg); }
+.fut-es-cab > small { font-size: 13px; color: var(--muted); }
+.fut-es-tot { display: grid; grid-template-columns: 1fr 1fr 34px; align-items: end; gap: 10px; }
+.fut-es-tot > span { display: grid; gap: 2px; }
+.fut-es-tot small { font-size: 13px; color: var(--muted); }
+.fut-es-tot b { font-size: 18px; font-weight: 700; }
+.fut-es-seta { width: 34px; height: 34px; border-radius: 10px; background: var(--surface-2); display: grid !important; place-items: center; color: var(--text-2); transition: transform .2s; }
+.fut-es-seta svg { width: 18px; height: 18px; }
+.fut-es[data-aberto] .fut-es-seta { transform: rotate(180deg); }
+.fut-es-barras { display: grid; gap: 4px; }
+.fut-es-barras span { height: 6px; border-radius: 3px; min-width: 2px; }
+.fut-es-barras .e { background: var(--entrou); }
+.fut-es-barras .s { background: var(--saiu); }
+.fut-es-lista { display: none; padding: 0 20px 16px; border-top: 1px solid var(--border); }
+.fut-es[data-aberto] .fut-es-lista { display: block; }
+.fut-es-it { display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; font-size: 14.5px; }
+.fut-es-it small { color: var(--muted); font-size: 12.5px; }
+.fut-es-it b { font-weight: 600; white-space: nowrap; }
+.fut-es-it.vazio { color: var(--muted); }
+.fut-es-sep { border-top: 1px dashed var(--border-strong); margin: 4px 0; }
+.fut-es-res { display: flex; justify-content: space-between; gap: 10px; padding: 12px 0 0; margin-top: 6px; border-top: 1px solid var(--border); font-weight: 600; font-size: 15px; }
+
+/* gasto do dia a dia e convite */
+.fut-diario { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.fut-diario span { display: grid; gap: 2px; }
+.fut-diario b { font-size: 16px; font-weight: 600; }
+.fut-diario small { font-size: 13px; color: var(--muted); }
+.fut-convite { display: grid; gap: 8px; justify-items: start; }
+.fut-convite strong { font-size: 16px; }
+.fut-convite p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--text-2); }
+.fut-convite .btn { margin-top: 4px; }
+
+/* aviso de previsão incompleta (sem nenhuma entrada com data) */
+.fut-aviso { background: var(--investiu-soft); border: 1px solid color-mix(in srgb, var(--investiu) 35%, transparent); border-radius: var(--radius-lg); padding: 18px; display: grid; gap: 10px; justify-items: start; }
+.fut-aviso strong { font-size: 15.5px; }
+.fut-aviso p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--text-2); }
+
+/* calendário: cor do dia = quanto sobra (verde) ou falta (bordô) */
+.fut .fut-cal { padding: 12px 10px 14px; }
+.fut-cal-cab { display: grid; grid-template-columns: 40px 1fr 40px; align-items: center; margin-bottom: 6px; }
+.fut-cal-cab b { text-align: center; font-size: 16px; font-weight: 600; }
+.fut-cal-cab .icon-btn:disabled { opacity: .25; cursor: default; }
+.fut-grade { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+.fut-grade .sem { font-size: 11.5px; color: var(--muted); text-align: center; padding: 4px 0 6px; font-weight: 500; }
+.fut-grade .c { all: unset; box-sizing: border-box; min-height: 44px; border-radius: 10px; display: grid; align-content: start; justify-items: center; padding: 8px 0 5px; gap: 3px; cursor: pointer; }
+.fut-grade .c.p { background: color-mix(in srgb, var(--entrou) var(--p), transparent); }
+.fut-grade .c.n { background: color-mix(in srgb, var(--saiu) var(--p), transparent); }
+.fut-grade .c:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.fut-grade .c i { font-style: normal; font-size: 13px; font-weight: 600; color: var(--text); width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; }
+.fut-grade .c b { font-size: 10.5px; font-weight: 600; white-space: nowrap; letter-spacing: -.02em; color: var(--text); }
+.fut-cal.com-v .fut-grade .c { min-height: 52px; padding-top: 6px; gap: 2px; }
+.fut-grade .c.fora { cursor: default; }
+.fut-grade .c.fora i { color: var(--muted); opacity: .45; font-weight: 500; }
+.fut-grade .c.hoje i { background: var(--primary); color: #fff; }
+.fut-grade .c.sel { box-shadow: inset 0 0 0 2px var(--text); }
+.fut-mk { width: 5px; height: 5px; border-radius: 50%; background: var(--muted); opacity: .6; display: inline-block; }
+.fut-mk.entra { background: var(--entrou); opacity: 1; }
+.fut-mk.vazio { visibility: hidden; }
+.fut-cal-pe { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 10px 6px 0; }
+.fut-leg { margin: 0; font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
+.fut-leg .li { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.fut-esc { width: 56px; height: 8px; border-radius: 4px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--saiu) 60%, transparent), color-mix(in srgb, var(--saiu) 14%, transparent) 45%,
+    color-mix(in srgb, var(--entrou) 12%, transparent) 55%, color-mix(in srgb, var(--entrou) 50%, transparent)); }
+.fut-cd { margin: 12px 6px 0; padding-top: 12px; border-top: 1px solid var(--border); }
+.fut-cd-cab { display: flex; justify-content: space-between; align-items: end; gap: 10px; margin-bottom: 6px; }
+.fut-cd-cab small { display: block; font-size: 12.5px; color: var(--muted); }
+.fut-cd-cab b { font-size: 16px; font-weight: 600; }
+.fut-cd-s { text-align: right; }
+.fut-cd-s b { font-size: 18px; font-weight: 700; }
+.fut-cd-it { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; font-size: 14px; border-top: 1px solid var(--border); }
+.fut-cd-it b { font-weight: 600; white-space: nowrap; }
+.fut-cd-it.apag { color: var(--muted); }
+
+/* janela do ajuste: valor à direita de cada opção e o campo do valor fixo */
+.fut-op > span:nth-child(2) { flex: 1; }
+.fut-op-v { font-weight: 600; font-size: 14.5px; align-self: center; white-space: nowrap; }
+.fut-fixo { margin: -2px 0 4px 44px; }
+
+/* ---------- Painel: linha e gráfico no cartão do saldo ---------- */
+
+.futuro-linha { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--f-linha); color: inherit; text-decoration: none; }
+.futuro-linha small { display: block; color: var(--f-sub); font-size: 13px; }
+.futuro-linha b { display: block; font-size: 17px; color: var(--f-txt); }
+.futuro-linha b.neg { color: var(--f-neg); }
+.futuro-linha .seta { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--f-seta); color: var(--f-txt); }
+.futuro-linha .seta svg { width: 18px; height: 18px; }
+.futuro-graf { margin-top: 12px; }
+.futuro-graf svg { display: block; width: 100%; height: auto; overflow: visible; touch-action: pan-y; cursor: crosshair; user-select: none; -webkit-user-select: none; }
+
+/* ---------- Atalho "Gastos fixos e parcelas" (tela Saldo futuro) ---------- */
+
+.fut-fx { display: grid; grid-template-columns: 1fr 34px; gap: 12px; align-items: center; color: inherit; text-decoration: none; }
+.fut-fx:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.fut-fx-corpo > strong { display: block; font-size: 16px; font-weight: 600; margin-bottom: 10px; }
+.fut-fx-dois { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.fut-fx-dois > span { display: grid; gap: 2px; }
+.fut-fx-dois small { font-size: 13px; color: var(--muted); }
+.fut-fx-dois b { font-size: 17px; font-weight: 700; }
+.fut-fx-dois em { font-style: normal; font-size: 12.5px; color: var(--muted); }
+
+/* ---------- Tela Fixos e parcelas (fixos.html) ---------- */
+
+.fx-voltar { display: inline-flex; }
+.fx > [role="tabpanel"] { display: grid; gap: 14px; }
+.fx-abas { display: flex; gap: 24px; border-bottom: 1px solid var(--border); margin: 0 2px; }
+.fx-aba { all: unset; cursor: pointer; position: relative; padding: 6px 0 11px; font-size: 15.5px; font-weight: 600; color: var(--muted); }
+.fx-aba i { font-style: normal; font-weight: 500; margin-left: 5px; opacity: .6; }
+.fx-aba.on { color: var(--text); }
+.fx-aba.on::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: 2px; background: var(--primary); }
+.fx-aba:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 4px; }
+
+.fx-res { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.fx-res > span { display: grid; gap: 3px; }
+.fx-res small { font-size: 13px; color: var(--muted); }
+.fx-res > span b { font-size: 22px; font-weight: 700; letter-spacing: -.01em; }
+.fx-res > span + span b { font-size: 17px; padding-top: 5px; }
+.fx-res-pe { grid-column: 1 / -1; margin: 0; padding-top: 12px; border-top: 1px solid var(--border); font-size: 13.5px; color: var(--text-2); line-height: 1.45; }
+.fx-res-pe b { font-weight: 600; color: var(--text); }
+
+.fx-grupo { display: flex; justify-content: space-between; margin: 4px 6px -6px; font-size: 12.5px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.fx-grupo b { font-weight: 600; font-size: 13px; text-transform: none; letter-spacing: 0; }
+.fx-dica { margin: -4px 0 0; font-size: 12.5px; color: var(--muted); text-align: center; }
+
+.fut .fx-lista { padding: 2px 20px; }
+.fx-it { all: unset; box-sizing: border-box; width: 100%; cursor: pointer; display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; padding: 13px 0; border-bottom: 1px solid var(--border); color: var(--text); text-decoration: none; }
+.fx-it:last-child { border-bottom: 0; }
+.fx-it:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 8px; }
+.fx-tile { grid-row: 1 / 3; width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: var(--surface-2); color: var(--text-2); }
+.fx-tile svg { width: 19px; height: 19px; }
+.fx-it b { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fx-it .v { font-size: 15px; font-weight: 600; text-align: right; white-space: nowrap; }
+.fx-it small { font-size: 12.5px; color: var(--muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fx-it small.d { text-align: right; }
+.fx-it .extra { grid-column: 2 / -1; font-size: 12.5px; color: var(--text-2); }
+.fx-it .extra .neg { color: var(--saiu); font-weight: 600; }
+.fx-barra { grid-column: 2 / -1; display: block; height: 4px; border-radius: 2px; background: var(--surface-2); margin-top: 7px; overflow: hidden; }
+.fx-barra > span { display: block; height: 100%; border-radius: inherit; background: var(--primary); }
+.fx-barra.grossa { height: 6px; margin-top: 12px; }
+
+.fx-det { display: grid; gap: 4px; }
+.fx-det small { font-size: 13px; color: var(--muted); }
+.fx-det > b { font-size: 28px; font-weight: 700; letter-spacing: -.01em; }
+.fx-det-lg { display: flex; justify-content: space-between; margin-top: 4px; font-size: 13px; color: var(--text-2); }
+.fx-par { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border); }
+.fx-par:last-child { border-bottom: 0; }
+.fx-par .n { grid-row: 1 / 3; font-size: 14px; font-weight: 600; color: var(--muted); }
+.fx-par b, .fx-par .v { font-size: 15px; font-weight: 600; }
+.fx-par .v { text-align: right; white-space: nowrap; }
+.fx-par small { font-size: 12.5px; color: var(--muted); }
+.fx-par small.st { text-align: right; font-weight: 600; }
+.fx-par.paga b, .fx-par.paga .v { color: var(--muted); }
+.fx-par .st.pos { color: var(--entrou); }
+.fx-par .st.neg { color: var(--saiu); }
+.fx-par .st.prox { color: var(--primary); }
+.fut .fx-acoes { display: grid; padding: 4px 20px; }
+.fx-acoes .fut-link { padding: 12px 0; text-decoration: none; }
+.fx-acoes .fut-link + .fut-link { border-top: 1px solid var(--border); }
+
+@media (max-width: 640px) {
+  .fut-voltar { display: inline-flex; }
+  .fut { gap: 14px; }
+  .fut .card { padding: 18px 16px; }
+  .fut .fut-es { padding: 0; }
+  .fut-es-cab { padding: 16px; }
+  .fut-es-lista { padding: 0 16px 14px; }
+  .fut .fx-lista { padding: 2px 16px; }
+  .fut .fx-acoes { padding: 4px 16px; }
+  .fut .fut-cal { padding: 10px 8px 12px; }
+  .fut-tres b { font-size: 16px; }
+  .fut-tres div:first-child b { font-size: 20px; }
+
+  /* no cartão azul do saldo, o gráfico e a linha ficam em creme e coral */
+  .saldo-card {
+    --f-pos: #F3EFE4; --f-neg: #F59A8C; --f-zero: rgba(243, 239, 228, .45); --f-sub: rgba(243, 239, 228, .72);
+    --f-txt: #F3EFE4; --f-linha: rgba(243, 239, 228, .18); --f-anel: #1F3C61; --f-seta: rgba(243, 239, 228, .1);
+  }
+}

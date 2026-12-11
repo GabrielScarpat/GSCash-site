@@ -24,6 +24,7 @@
 
   let ctx = null;
   let estimativas = new Map();
+  let liquidos = new Map();   // id -> { hoje, venc }: o que sobra já sem impostos (GS.indices.liquido)
   let indicesOk = false;
 
   /* ---------- Desenho ---------- */
@@ -46,6 +47,14 @@
     }
 
     estimativas = new Map(ativos.map(c => [c.id, GS.indices.estimar(ctx.investimento.get(c.id), c, ctx.transacoes)]));
+    liquidos = new Map(indicesOk ? ativos.map(c => {
+      const inv = ctx.investimento.get(c.id), e = estimativas.get(c.id);
+      const liq = (valor, data) => GS.indices.liquido(inv, c, ctx.transacoes, { valor, data });
+      return [c.id, {
+        hoje: liq(e.hoje, vencido(inv, hojeIso) ? inv.vencimento : hojeIso),
+        venc: e.noVencimento != null ? liq(e.noVencimento, inv.vencimento) : null,
+      }];
+    }) : []);
 
     // a "Prevista" do vencimento acompanha a estimativa (só grava se mudou)
     let mudou = false;
@@ -70,6 +79,7 @@
     const total = soma((c, e) => e.hoje);
     const podeHoje = soma((c, e, inv) => (livre(inv, hojeIso) ? e.hoje : 0));
     const rendeu = soma((c, e) => e.ganho);
+    const imposto = soma(c => { const l = liquidos.get(c.id); return l && l.hoje ? l.hoje.imposto : 0; });
     const r = indicesOk && GS.indices.resumo();
     const indices = r
       ? `<div class="inv-indices">
@@ -88,6 +98,7 @@
          <div class="inv-partes">
            <div><span>Pode resgatar hoje</span><b class="num">${GS.moeda(podeHoje)}</b></div>
            <div><span>Preso até uma data</span><b class="num">${GS.moeda(total - podeHoje)}</b></div>
+           ${imposto > 0 ? `<div><span>Já sem impostos</span><b class="num">~${GS.moeda(total - imposto)}</b></div>` : ''}
            <div><span>Rendeu até hoje</span><b class="num ${rendeu >= 0 ? 'pos' : 'neg'}">${rendeu >= 0 ? '+' : '−'}${GS.moeda(Math.abs(rendeu))}</b></div>
          </div>
          ${indices}`;
@@ -101,18 +112,24 @@
       const tipo = tipoDe(inv ? inv.tipo : 'outro');
       const semTaxa = !inv || inv.indexador === 'sem_taxa';
       const inicio = ctx.transacoes.filter(t => t.destinoId === c.id).map(t => t.data).sort()[0] || (inv && inv.valorAtualEm);
+      const liq = liquidos.get(c.id) || {};
+      // "~R$ 5.043,07 sem IR" (ou "sem imposto (LCI/LCA)"), o número que o banco mostra
+      const semImposto = l => (l.isento ? `<span class="inv-liq">sem imposto (${inv.indexador === 'poupanca' ? 'poupança' : 'LCI/LCA'})</span>`
+        : `<b class="num">~${GS.moeda(l.valor)}</b> <span class="inv-liq">sem ${l.iof ? 'IOF e IR' : 'IR'}</span>`);
+      const linhaLiq = rotulo => (liq.hoje ? `<div class="linha inv-liq-linha"><span>${rotulo}</span><span class="dir">${semImposto(liq.hoje)}</span></div>` : '');
       let prazo;
       if (vencido(inv, hojeIso)) {
-        prazo = `<div class="linha"><span>Venceu em ${GS.dataMedia(GS.parseData(inv.vencimento))}</span><span class="estado-txt info">Confirme o resgate</span></div>`;
+        prazo = `<div class="linha"><span>Venceu em ${GS.dataMedia(GS.parseData(inv.vencimento))}</span><span class="estado-txt info">Confirme o resgate</span></div>${linhaLiq('No vencimento')}`;
       } else if (inv && inv.liquidez === 'vencimento') {
         const total = Math.max(1, GS.diasEntre(GS.parseData(inicio || hojeIso), GS.parseData(inv.vencimento)));
         const passou = Math.min(100, Math.max(0, (GS.diasEntre(GS.parseData(inicio || hojeIso), GS.hoje()) / total) * 100));
         prazo = `
           <div class="linha"><span>${inicio ? `Aplicado em ${GS.dataMedia(GS.parseData(inicio))}` : ''}</span><span class="estado-txt alerta">Até ${GS.dataMedia(GS.parseData(inv.vencimento))}</span></div>
           <div class="bar"><span style="width:${passou}%"></span></div>
-          <div class="linha"><span>faltam ${falta(hojeIso, inv.vencimento)}</span><span class="dir">no vencimento<br><b class="num">~${GS.moeda(e.noVencimento || e.hoje)}</b></span></div>`;
+          <div class="linha"><span>faltam ${falta(hojeIso, inv.vencimento)}</span><span class="dir">no vencimento<br><b class="num">~${GS.moeda(e.noVencimento || e.hoje)}</b>${liq.venc
+            ? `<br><span class="inv-liq">${liq.venc.isento ? semImposto(liq.venc) : `<span class="num">~${GS.moeda(liq.venc.valor)}</span> sem impostos`}</span>` : ''}</span></div>`;
       } else {
-        prazo = `<div class="linha"><span>${inicio ? `Aplicado em ${GS.dataMedia(GS.parseData(inicio))}` : 'Vinda das suas carteiras'}</span><span class="estado-txt ok">Resgate livre</span></div>`;
+        prazo = `<div class="linha"><span>${inicio ? `Aplicado em ${GS.dataMedia(GS.parseData(inicio))}` : 'Vinda das suas carteiras'}</span><span class="estado-txt ok">Resgate livre</span></div>${linhaLiq('Se resgatar hoje')}`;
       }
       const acao = vencido(inv, hojeIso)
         ? `<button type="button" class="btn btn-primary" data-confirmar="${c.id}">Confirmar resgate</button>`
@@ -255,11 +272,13 @@
       if (!mexeuNoValor) { campo.valor = estimado; tudo.checked = true; }
       // o mesmo cálculo do salvamento (resgatarInvestimento): tudo -> diferença do que estava aplicado; parte -> proporcional
       const contabil = contabilEm(data);
-      const ganho = tudo.checked ? campo.valor - contabil
-        : estimado > 0 ? Math.round(campo.valor * (estimado - contabil) / estimado) : 0;
+      const parcial = tudo.checked ? null
+        : GS.indices.resgateParcial(inv, c, semPrevistas, { valor: campo.valor, estimado, contabil, data });
+      const ganho = tudo.checked ? campo.valor - contabil : parcial.ganho;
       corpo.querySelector('[data-contas]').innerHTML = foraDoPrazo ? '' : `
         <div><span>Volta para a conta</span><b class="num">${GS.moeda(campo.valor - ganho)}</b></div>
         <div><span>${ganho >= 0 ? 'Rendimentos (receita)' : 'Perda'}</span><b class="num ${ganho >= 0 ? 'pos' : 'neg'}">${ganho >= 0 ? '+' : '−'}${GS.moeda(Math.abs(ganho))}</b></div>
+        ${parcial && parcial.imposto ? `<div><span>Imposto retido (estimado)</span><b class="num">${GS.moeda(parcial.imposto)}</b></div>` : ''}
         <div><span>Tudo lançado em</span><b>${esc(GS.dataMedia(GS.parseData(data)))}</b></div>`;
     }
     const campoData = GS.campoData(data, iso => { data = iso; pintar(); });

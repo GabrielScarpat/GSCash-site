@@ -53,6 +53,9 @@
 .inv-prazo .linha { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; color: var(--text-2); }
 .inv-prazo .linha .dir { text-align: right; }
 .inv-prazo .linha b { color: var(--text); }
+/* o valor já sem impostos (estimado): a linha "Se resgatar hoje" e o que sobra no vencimento */
+.inv-prazo .inv-liq-linha b { font-weight: 600; }
+.inv-liq { color: var(--muted); font-size: 12px; }
 .inv-pe { display: flex; gap: 8px; }
 .inv-pe .btn { flex: 1 1 0; min-width: 0; height: 40px; padding-inline: 10px; white-space: nowrap; }   /* os dois botões dividem o espaço e o menu nunca sai do card */
 .inv-pe .icon-btn { flex: none; }

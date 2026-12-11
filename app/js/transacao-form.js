@@ -211,6 +211,12 @@ window.GS = window.GS || {};
       rotuloAria: 'Categoria',
       busca: true,
       aoMudar: trocarSubcategorias,
+      // "Nova categoria" no fim da lista: janela curta por cima do lançamento, e a nova já volta escolhida
+      nova: {
+        rotulo: 'Nova categoria',
+        rotuloCriar: nome => `Criar categoria “${nome}”`,
+        abrir: nome => abrirNovaCategoria(nome),
+      },
     });
     $('[data-slot="categoria"]').append(categoria.el);
     if (!categoria.valor) categoria.definirOpcoes(opcoesCategoria(t.tipo), (opcoesCategoria(t.tipo)[0] || {}).valor ?? null);
@@ -227,21 +233,128 @@ window.GS = window.GS || {};
       rotuloAria: 'Subcategoria',
       busca: true,
       aoMudar: pintarTitulo,
-      // digitou um nome que não existe: cria a subcategoria ali mesmo
-      criar: async nome => {
-        try {
-          const s = await GS.api.criarSubcategoria(categoria.valor, nome);
-          const cat = categorias.find(c => c.id === categoria.valor);
-          cat.subcategorias = [...(cat.subcategorias || []).filter(x => x.id !== s.id), s];
-          GS.toast('Subcategoria criada');
-          GS.notificarMudanca();
-          return { valor: s.id, rotulo: s.nome };
-        } catch (e) {
-          GS.toast(e.message, 'erro');
-          return null;
-        }
+      // "Nova subcategoria" no fim da lista abre a janela; digitou um nome que não existe: cria ali mesmo
+      nova: {
+        rotulo: 'Nova subcategoria',
+        dica: () => { const c = categorias.find(x => x.id === categoria.valor); return c ? `em ${c.nome}` : ''; },
+        rotuloCriar: nome => `Criar subcategoria “${nome}”`,
+        abrir: nome => (nome ? criarSubcategoria(nome) : abrirNovaSubcategoria()),
       },
     });
+
+    async function criarSubcategoria(nome) {
+      try {
+        const s = await GS.api.criarSubcategoria(categoria.valor, nome);
+        const cat = categorias.find(c => c.id === categoria.valor);
+        cat.subcategorias = [...(cat.subcategorias || []).filter(x => x.id !== s.id), s];
+        GS.toast(`Subcategoria ${s.nome} criada`);
+        GS.notificarMudanca();
+        return { valor: s.id, rotulo: s.nome };
+      } catch (e) {
+        GS.toast(e.message, 'erro');
+        return null;
+      }
+    }
+
+    // janela "Nova subcategoria": só o nome. Devolve a opção criada ou null
+    function abrirNovaSubcategoria() {
+      const cat = categorias.find(c => c.id === categoria.valor);
+      if (!cat) { GS.toast('Escolha a categoria primeiro', 'erro'); return Promise.resolve(null); }
+      return new Promise(resolver => {
+        let criada = null;
+        const m = GS.abrirModal({
+          titulo: 'Nova subcategoria',
+          tamanho: 'sm centro',
+          avisoDescarte: 'A subcategoria ainda não foi criada.',
+          corpo: `
+            <p class="nova-cat-onde">em ${icone(cat.icone || 'tag')}${esc(cat.nome)}</p>
+            <div class="field">
+              <label for="novaSubNome">Nome</label>
+              <div class="input" data-wrap="nome"><input id="novaSubNome" maxlength="40" autocomplete="off" placeholder="Ex.: Mercado, Padaria, Delivery" data-autofoco></div>
+            </div>`,
+          rodapeClasse: 'even',
+          rodape: `<button type="button" class="btn btn-outline" data-fechar>Cancelar</button>
+                   <button type="button" class="btn btn-primary" data-salvar>${icone('check')}Criar e usar</button>`,
+          aoFechar: () => resolver(criada),
+        });
+        const nome = m.body.querySelector('#novaSubNome');
+        const salvar = async botao => {
+          if (!nome.value.trim()) { erro(m.body.querySelector('[data-wrap="nome"]'), 'Dê um nome à subcategoria.'); nome.focus(); return; }
+          GS.salvando(botao, true);
+          criada = await criarSubcategoria(nome.value.trim());
+          GS.salvando(botao, false);
+          if (criada) m.fechar();
+        };
+        m.foot.querySelector('[data-salvar]').addEventListener('click', e => salvar(e.currentTarget));
+        nome.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); salvar(m.foot.querySelector('[data-salvar]')); } });
+        nome.addEventListener('input', () => erro(m.body.querySelector('[data-wrap="nome"]'), ''));
+      });
+    }
+
+    // janela "Nova categoria": nome, ícone e cor; o tipo segue o do lançamento. Devolve a opção criada ou null
+    function abrirNovaCategoria(nomeInicial = '') {
+      const tipoCat = tipo === 'receita' ? 'receita' : 'despesa';
+      const usadas = new Set(categorias.map(c => c.cor));
+      let corSel = GS.CORES.find(c => !usadas.has(c)) || GS.CORES[categorias.length % GS.CORES.length];
+      let iconeSel = 'tag';
+      return new Promise(resolver => {
+        let criada = null;
+        const m = GS.abrirModal({
+          titulo: 'Nova categoria',
+          tamanho: 'sm centro',
+          avisoDescarte: 'A categoria ainda não foi criada.',
+          corpo: `
+            <p class="nova-cat-onde">${icone(tipoCat === 'receita' ? 'arrow-up' : 'arrow-down')}${tipoCat === 'receita' ? 'Para receitas' : 'Para gastos'}</p>
+            <div class="field">
+              <label for="novaCatNome">Nome</label>
+              <div class="input" data-wrap="nome"><input id="novaCatNome" maxlength="40" autocomplete="off" placeholder="Ex.: Pets, Viagens, Presentes" value="${esc(nomeInicial)}" data-autofoco></div>
+            </div>
+            <div class="field">
+              <span class="field-label">Ícone</span>
+              <div class="icon-pick" role="radiogroup" aria-label="Ícone">
+                ${GS.ICONES_CATEGORIA.map(n => `<button type="button" role="radio" data-icone="${n}" aria-label="${n}">${icone(n)}</button>`).join('')}
+              </div>
+            </div>
+            <div class="field">
+              <span class="field-label">Cor</span>
+              <div class="swatches" role="radiogroup" aria-label="Cor">
+                ${GS.CORES.map(c => `<button type="button" role="radio" class="swatch" data-cor="${c}" style="background:${c}" aria-label="Cor ${c}"></button>`).join('')}
+              </div>
+            </div>`,
+          rodapeClasse: 'even',
+          rodape: `<button type="button" class="btn btn-outline" data-fechar>Cancelar</button>
+                   <button type="button" class="btn btn-primary" data-salvar>${icone('check')}Criar e usar</button>`,
+          aoFechar: () => resolver(criada),
+        });
+        const pintar = () => {
+          m.body.querySelectorAll('[data-icone]').forEach(b => { b.classList.toggle('active', b.dataset.icone === iconeSel); b.setAttribute('aria-checked', b.dataset.icone === iconeSel); });
+          m.body.querySelectorAll('[data-cor]').forEach(b => { b.classList.toggle('active', b.dataset.cor === corSel); b.setAttribute('aria-checked', b.dataset.cor === corSel); });
+        };
+        m.body.querySelectorAll('[data-icone]').forEach(b => b.addEventListener('click', () => { iconeSel = b.dataset.icone; pintar(); }));
+        m.body.querySelectorAll('[data-cor]').forEach(b => b.addEventListener('click', () => { corSel = b.dataset.cor; pintar(); }));
+        pintar();
+        const nome = m.body.querySelector('#novaCatNome');
+        const caixa = m.body.querySelector('[data-wrap="nome"]');
+        nome.addEventListener('input', () => erro(caixa, ''));
+        const salvar = async botao => {
+          if (!nome.value.trim()) { erro(caixa, 'Dê um nome à categoria.'); nome.focus(); return; }
+          GS.salvando(botao, true);
+          try {
+            const c = await GS.api.criarCategoria({ nome: nome.value.trim(), tipo: tipoCat, icone: iconeSel, cor: corSel });
+            categorias.push(c);
+            GS.toast(`Categoria ${c.nome} criada`);
+            GS.notificarMudanca();
+            criada = { valor: c.id, rotulo: c.nome, icone: c.icone };
+            m.fechar();
+          } catch (e) {
+            GS.salvando(botao, false);
+            erro(caixa, e.message);
+          }
+        };
+        m.foot.querySelector('[data-salvar]').addEventListener('click', e => salvar(e.currentTarget));
+        nome.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); salvar(m.foot.querySelector('[data-salvar]')); } });
+      });
+    }
     $('[data-slot="subcategoria"]').append(subcategoria.el);
 
     const nomeSubcategoria = () => (subcategoriasDe(categoria.valor).find(s => s.id === subcategoria.valor) || {}).nome || '';

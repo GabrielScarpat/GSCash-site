@@ -115,6 +115,36 @@ window.GS = window.GS || {};
     // fator de correção de um investimento entre duas datas (1 = não rendeu)
     fator,
 
+    /* Resgate parcial: valor = o que caiu na conta; estimado = quanto o investimento valia no dia;
+       contabil = o saldo dele no app (aplicado + rendimentos lançados - resgates).
+       Devolve { bruto (o que saiu do investimento), imposto (estimado), ganho (rendimento já sem imposto) }.
+       O ganho é a parte do que caiu na conta que não era dinheiro aplicado. */
+    resgateParcial(inv, carteira, transacoes, { valor, estimado, contabil, data }) {
+      const g = estimado - contabil;
+      const semImposto = { bruto: valor, imposto: 0, ganho: estimado > 0 ? Math.round(valor * g / estimado) : 0 };
+      const t = g > 0 && estimado > 0 ? aliquotaDoResgate(inv, carteira, transacoes, data) : 0;
+      if (!t) return semImposto;
+      const f = valor / (estimado - t * g);   // a fração do investimento que saiu
+      if (!(f > 0 && f < 1)) return semImposto;
+      const imposto = Math.round(t * f * g);
+      return { bruto: valor + imposto, imposto, ganho: Math.round(f * g) - imposto };
+    },
+
+    /* Quanto sobraria se resgatasse tudo na data (hoje ou o vencimento), já sem IOF e IR (estimado).
+       valor: o valor estimado nessa data. O imposto incide sobre o que rendeu desde a aplicação
+       (o valor menos o saldo dele no app); para "já estava investido", só o que rendeu desde o cadastro.
+       Devolve null quando não dá para estimar (fundos, sem taxa);
+       { valor, imposto, isento (LCI/LCA e poupança), iof (se ainda cobra IOF) }. */
+    liquido(inv, carteira, transacoes, { valor, data }) {
+      if (!inv || inv.indexador === 'sem_taxa' || inv.tipo === 'fundos') return null;
+      const a = aliquotas(inv, carteira, transacoes, data);
+      if (!a) return { valor, imposto: 0, isento: !TRIBUTADOS.includes(inv.tipo) || inv.indexador === 'poupanca', iof: false };
+      const previsto = t => t.id === `${carteira.id}-vr` || t.id === `${carteira.id}-vt`;
+      const ganho = valor - GS.calc.saldoCarteira(carteira, transacoes.filter(t => !previsto(t)), data);
+      const imposto = ganho > 0 ? Math.round(ganho * (a.iof + a.ir * (1 - a.iof))) : 0;
+      return { valor: valor - imposto, imposto, isento: false, iof: a.iof > 0 };
+    },
+
     // rendimento ao ano equivalente de hoje (para mostrar "rende cerca de 15,0% ao ano")
     taxaAnual(indexador, taxa) {
       if (!dados) return null;
@@ -153,6 +183,13 @@ window.GS = window.GS || {};
       const depois = base ? fluxos.filter(f => f.data > base.data) : fluxos;
       const valorEm = ate => {
         if (semTaxa) return base ? base.valor + depois.reduce((s, f) => s + f.valor, 0) : contabil;
+        if (inv.indexador === 'poupanca') {
+          // aniversário de cada depósito; o primeiro conhecido dá o dia da base (o valor digitado à mão)
+          const entradas = fluxos.filter(f => f.valor > 0).map(f => f.data).sort();
+          const lotes = base ? [{ data: base.data, valor: base.valor, dia: entradas[0] || base.data }]
+            : (carteira.saldoInicial ? [{ data: primeiraData(), valor: carteira.saldoInicial }] : []);
+          return Math.round(poupancaEm(lotes, depois, ate));
+        }
         let v = base ? base.valor * fator(inv, base.data, ate) : (carteira.saldoInicial || 0) * fator(inv, primeiraData(), ate);
         depois.forEach(f => { v += f.valor * fator(inv, f.data, ate); });
         return Math.round(v);
@@ -167,6 +204,81 @@ window.GS = window.GS || {};
       return { hoje, noVencimento, investido, ganho: hoje - investido };
     },
   };
+
+  /* ---------- poupança ----------
+     Cada depósito rende no "aniversário" (o dia do mês em que entrou; 29, 30 e 31 contam do dia 1º do
+     mês seguinte), com a taxa do período que começou no aniversário anterior, sobre o que ficou o período
+     todo. O saque sai dos depósitos mais antigos primeiro e perde o rendimento do período em curso. */
+
+  const diaDoAniversario = dataIso => {
+    const [a, m, d] = dataIso.split('-').map(Number);
+    return d >= 29 ? { inicio: iso(new Date(a, m, 1)), dia: 1 } : { inicio: dataIso, dia: d };
+  };
+  const proximoMes = (dataIso, dia) => { const [a, m] = dataIso.split('-').map(Number); return iso(new Date(a, m, dia)); };
+
+  // lotes: [{ data, valor, dia? }] (dia: outra data cujo dia do mês vale como aniversário, para a base)
+  function poupancaEm(lotesIniciais, fluxos, ate) {
+    const p = (dados && dados.poupanca) || {};
+    const ult = ultimoValor(p);
+    const novoLote = (data, valor, diaDe) => {
+      const a = diaDoAniversario(diaDe || data);
+      let inicio = a.dia === 1 && !diaDe ? a.inicio : null;
+      if (!inicio) {   // último aniversário até a data (ou a própria data, se for o dia)
+        const [y, m] = data.split('-').map(Number);
+        inicio = iso(new Date(y, m - 1, a.dia));
+        if (inicio > data) inicio = iso(new Date(y, m - 2, a.dia));
+      }
+      return { valor, inicio, dia: a.dia };
+    };
+    const creditar = (l, ateData) => {
+      for (let prox = proximoMes(l.inicio, l.dia); prox <= ateData; prox = proximoMes(prox, l.dia)) {
+        const taxa = l.inicio in p ? p[l.inicio] : ult ? ult.valor : 0;
+        l.valor *= 1 + taxa / 100;
+        l.inicio = prox;
+      }
+    };
+    const lotes = lotesIniciais.map(l => novoLote(l.data, l.valor, l.dia));
+    let semLote = 0;   // saque maior que o que havia (não rende)
+    fluxos.filter(f => f.data <= ate).slice().sort((x, y) => x.data.localeCompare(y.data)).forEach(f => {
+      lotes.forEach(l => creditar(l, f.data));
+      if (f.valor > 0) { lotes.push(novoLote(f.data, f.valor)); return; }
+      let resto = -f.valor;
+      for (const l of lotes) { const tira = Math.min(l.valor, resto); l.valor -= tira; resto -= tira; if (resto <= 0) break; }
+      semLote -= resto;
+    });
+    lotes.forEach(l => creditar(l, ate));
+    return lotes.reduce((s, l) => s + l.valor, 0) + semLote;
+  }
+
+  /* ---------- imposto no resgate parcial ----------
+     O valor digitado é o que caiu na conta, já sem IOF e IR. Para saber quanto saiu do investimento, o app
+     estima o imposto pela tabela regressiva, contando os dias desde a aplicação mais antiga (o banco resgata
+     primeiro o dinheiro mais antigo). LCI/LCA e poupança são isentas; fundos e "sem taxa" ficam de fora. */
+  const IOF = [96, 93, 90, 86, 83, 80, 76, 73, 70, 66, 63, 60, 56, 53, 50, 46, 43, 40, 36, 33, 30, 26, 23, 20, 16, 13, 10, 6, 3];
+  const TRIBUTADOS = ['cdb', 'tesouro', 'outro'];
+  const diasEntre = (de, ate) => Math.round((Date.parse(`${ate}T12:00:00Z`) - Date.parse(`${de}T12:00:00Z`)) / 86400000);
+
+  function aliquotaDoResgate(inv, carteira, transacoes, data) {
+    const a = aliquotas(inv, carteira, transacoes, data);
+    return a ? a.iof + a.ir * (1 - a.iof) : 0;   // o IR incide sobre o rendimento que sobra depois do IOF
+  }
+
+  // { iof, ir } na data (frações), ou null quando é isento ou não dá para saber desde quando está aplicado
+  function aliquotas(inv, carteira, transacoes, data) {
+    if (!inv || !TRIBUTADOS.includes(inv.tipo) || inv.indexador === 'sem_taxa' || inv.indexador === 'poupanca') return null;
+    const previsto = t => t.id === `${carteira.id}-vr` || t.id === `${carteira.id}-vt`;
+    const datas = transacoes.filter(t => t.tipo === 'transferencia' && !previsto(t) && t.data <= data
+      && (t.destinoId === carteira.id || t.carteiraId === carteira.id)).map(t => t.data);
+    if (inv.valorAtualEm) datas.push(inv.valorAtualEm);
+    const desde = datas.sort()[0];
+    if (!desde) return null;
+    const dias = diasEntre(desde, data);
+    // "já estava investido": a aplicação é anterior ao cadastro e o app não sabe quando foi. Conta sem IOF
+    // (quase sempre já passou dos 30 dias) e com o IR desde o cadastro, o mais alto possível.
+    const iof = dias >= 30 || carteira.saldoInicial > 0 ? 0 : IOF[Math.max(1, dias) - 1] / 100;
+    const ir = dias <= 180 ? 0.225 : dias <= 360 ? 0.2 : dias <= 720 ? 0.175 : 0.15;
+    return { iof, ir };
+  }
 
   /* ---------- fatores ---------- */
 
@@ -228,11 +340,13 @@ window.GS = window.GS || {};
         // rende só no "aniversário" de cada mês, com a taxa do mês que começou no aniversário anterior
         const p = dados.poupanca || {};
         const ult = ultimoValor(p);
-        const [a, m, dia] = de.split('-').map(Number);
+        // depósito nos dias 29, 30 e 31: conta do dia 1º do mês seguinte
+        const { inicio: comeco } = diaDoAniversario(de);
+        const [a, m, dia] = comeco.split('-').map(Number);
         for (let k = 1; ; k++) {
-          const aniversario = iso(new Date(a, m - 1 + k, Math.min(dia, 28)));
+          const aniversario = iso(new Date(a, m - 1 + k, dia));
           if (aniversario > ate) break;
-          const inicio = iso(new Date(a, m - 1 + k - 1, Math.min(dia, 28)));
+          const inicio = iso(new Date(a, m - 1 + k - 1, dia));
           const taxa = inicio in p ? p[inicio] : ult ? ult.valor : 0;
           f *= 1 + taxa / 100;
         }
