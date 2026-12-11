@@ -1,4 +1,4 @@
-/* GSCASH — aviso de novidades: os widgets do iPhone (js/widgets-ios.js)
+/* GSCASH — avisos de novidades: os widgets do iPhone (js/widgets-ios.js) e o saldo futuro (js/avisos-app.js)
    (parte do estilos.css; a ordem dos @import importa)
    Visual aprovado no Figma em 04/12/2026 ("GSCASH · Modo escuro", página Aviso de novidades). */
 
@@ -59,7 +59,7 @@
 .nov-marca-topo svg { width: 16px; height: 16px; stroke-width: 2.4; }
 .nov-marca b { display: block; font-size: 13.5px; font-weight: 700; letter-spacing: -.02em; }
 .nov-marca small { display: block; color: #A9B7C9; font-size: 9px; }
-[data-tema="escuro"] .nov-marca { background: #1A3352; }
+[data-tema="escuro"] .nov-marca { background: #262626; }
 
 /* meta: anel com a porcentagem */
 .nov-meta { display: flex; flex-direction: column; align-items: center; justify-content: space-between; }
@@ -89,3 +89,46 @@
 /* Configurações: "novo" ao lado da seta, em texto (sem selo) */
 .cfg-novo { color: var(--primary); font-size: 13px; font-weight: 600; }
 [data-tema="escuro"] .cfg-novo { color: var(--link); }
+
+/* ---------- saldo futuro: a figura é o cartão do Painel em miniatura (linha e gráfico de verdade) ---------- */
+.nf-fig { padding: 16px 16px 10px; border-radius: 24px; background: var(--bg); border: 1px solid var(--border); }
+.nf-fig .futuro-linha { margin-top: 0; padding-top: 0; border-top: 0; pointer-events: none; }
+.nf-fig .futuro-linha b { font-size: 16px; }
+.nf-fig .futuro-graf { margin-top: 8px; }
+.nf-fig .futuro-graf svg { cursor: default; }
+.nf-itens { list-style: none; display: grid; gap: 12px; margin: 16px 0 0; padding: 0; }
+.nf-itens li { display: flex; gap: 12px; align-items: flex-start; color: var(--text-2); font-size: 14.5px; line-height: 1.4; }
+.nf-itens li svg { flex: none; width: 20px; height: 20px; margin-top: 1px; color: var(--primary); }
+.nf-itens b { color: var(--text); font-weight: 600; }
+[data-tema="escuro"] .nf-itens li svg { color: var(--link); }
+
+/* telas baixas (celular pequeno, notebook): tudo menor para caber sem rolar; o gráfico fica mais baixo (js) */
+@media (max-height: 780px) {
+  .modal.novidade .modal-body { padding-top: 0; }
+  .modal.novidade .modal-foot .btn { height: 48px; }
+  .modal.novidade .nov-depois { padding: 10px; }
+  .modal.novidade .nov-titulo { margin: 14px 0 6px; font-size: 20px; }
+  .modal.novidade .nov-texto { font-size: 14px; line-height: 1.4; }
+  .nf-fig { padding: 12px 12px 6px; border-radius: 20px; }
+  .nf-fig .futuro-linha small { font-size: 12px; }
+  .nf-fig .futuro-linha b { font-size: 15px; }
+  .nf-fig .futuro-linha .seta { width: 30px; height: 30px; }
+  .nf-fig .futuro-graf { margin-top: 4px; }
+  .nf-itens { gap: 8px; margin-top: 12px; }
+  .nf-itens li { gap: 10px; font-size: 13.5px; line-height: 1.35; }
+  .nf-itens li svg { width: 18px; height: 18px; }
+}
+/* muito baixa (até ~640 px de altura): a figura fica só com o gráfico, sem a linha de cima */
+@media (max-height: 660px) {
+  .nf-fig .futuro-linha { display: none; }
+  .nf-fig .futuro-graf { margin-top: 0; }
+  .modal.novidade .nov-titulo { margin-top: 12px; font-size: 19px; }
+}
+/* a menor (iPhone SE de 1ª geração, 568 px): sai a frase de abertura, os três itens bastam */
+@media (max-height: 600px) {
+  .modal.novidade .nov-titulo { margin: 10px 0 0; font-size: 18px; }
+  .nf-abre { display: none; }
+  .modal.novidade .modal-foot .btn { height: 44px; }
+  .modal.novidade .nov-depois { padding: 8px; }
+  .nf-itens { margin-top: 10px; }
+}

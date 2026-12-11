@@ -3,6 +3,7 @@
    1. Atualização obrigatória (só no celular): se a versão instalada estiver abaixo da mínima publicada
       em gscash.com.br/app/versao-minima.json, uma tela sem fechar leva para a loja.
    2. Convite do Indique e ganhe: uma vez por conta, para quem ainda não ganhou os 6 meses.
+   3. Novidade do saldo futuro: uma vez por conta, no Painel, para quem já usava o app.
    ========================================================= */
 
 window.GS = window.GS || {};
@@ -136,8 +137,78 @@ window.GS = window.GS || {};
     botao.focus();
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', convite);
-  else convite();
+  /* ---------- 3. novidade: saldo futuro ----------
+     Uma vez por conta neste aparelho, no Painel (onde fica o cartão do saldo futuro), para quem já usava
+     o app (conta com mais de 3 dias: quem acabou de chegar passa pelas boas-vindas). Espera a abertura
+     sair e abre antes do convite do Indique e ganhe; com outra janela aberta, fica para a próxima vez
+     que o Painel abrir. A figura usa dados de exemplo, nunca os da pessoa.
+     Visual aprovado em 11/12/2026 (mockups/novidade-futuro, forma B). */
 
-  GS.avisosApp = { versaoConferida, _testes: { menor } };
+  const VISTO_FUTURO = 'gscash:viu-novidade-saldo-futuro';
+
+  // exemplo: R$ 3.200 hoje, fatura em 4 dias, salário (R$ 4.500), aluguel (R$ 1.800) e fatura (R$ 1.500)
+  // a cada 30 dias e R$ 60 por dia no dia a dia: fica no vermelho antes do segundo salário
+  function exemploFuturo() {
+    const hoje = GS.hoje(), dias = [];
+    let saldo = 320000;
+    for (let i = 0; i <= GS.futuro.DIAS; i++) {
+      if (i) saldo += -6000 + (i % 30 === 24 ? 450000 : 0) - (i % 30 === 29 ? 180000 : 0) - (i % 30 === 4 ? 150000 : 0);
+      dias.push({ i, data: GS.isoData(new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() + i)), saldo });
+    }
+    return { dias, min: dias.reduce((m, d) => (d.saldo < m.saldo ? d : m), dias[0]), primeiroNeg: dias.find(d => d.saldo < 0) };
+  }
+
+  function abrirNovidadeFuturo() {
+    const r = exemploFuturo();
+    const titulo = 'Saiba antes se o dinheiro vai faltar';
+    const modal = GS.abrirModal({
+      titulo,
+      tamanho: 'novidade',
+      corpo: `
+        <div class="nf-fig" aria-hidden="true">
+          <div class="futuro-linha"><span><small>Saldo futuro · próximos ${GS.futuro.DIAS} dias</small><b class="neg">No vermelho a partir de ${esc(GS.dataCurta(GS.parseData(r.primeiroNeg.data)))}</b></span><span class="seta">${icone('chevron-right')}</span></div>
+          <div class="futuro-graf"></div>
+        </div>
+        <h2 class="nov-titulo">${titulo}</h2>
+        <p class="nov-texto nf-abre">Agora o app mostra quanto você vai ter em cada dia dos próximos ${GS.futuro.DIAS} dias.</p>
+        <ul class="nf-itens">
+          <li>${icone('calendar')}<span><b>Salário, contas fixas e parcelas</b> entram no dia certo, sozinhos.</span></li>
+          <li>${icone('card')}<span><b>As faturas dos cartões</b> saem no vencimento, como no Painel.</span></li>
+          <li>${icone('alert')}<span><b>O pior dia fica marcado,</b> e o dia em que o saldo fica no vermelho aparece antes de chegar.</span></li>
+        </ul>`,
+      rodape: `
+        <button type="button" class="btn btn-primary" data-ir>Ver meu saldo futuro</button>
+        <button type="button" class="nov-depois" data-fechar>Agora não</button>`,
+    });
+    // o gráfico na largura de verdade (o texto não encolhe) e mais baixo em tela baixa, para caber sem rolar
+    const fig = modal.body.querySelector('.nf-fig'), cs = getComputedStyle(fig);
+    const altura = innerHeight <= 600 ? 56 : innerHeight <= 660 ? 64 : innerHeight <= 780 ? 76 : 100;
+    fig.querySelector('.futuro-graf').innerHTML = GS.futuro.grafico(r, {
+      altura, largura: fig.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight),
+    }).svg;
+    modal.foot.querySelector('[data-ir]').addEventListener('click', () => { location.href = 'futuro.html'; });
+    return modal;
+  }
+
+  async function novidadeFuturo() {
+    if (!(await versaoConferida)) return;
+    await GS.usuarioPronto;
+    // só no Painel, com o saldo futuro carregado
+    if (!GS.usuario || !GS.daConta || !GS.futuro || !document.getElementById('futuroLinha') || GS.daConta.ler(VISTO_FUTURO)) return;
+    const criada = GS.usuario.created_at ? new Date(GS.usuario.created_at).getTime() : 0;
+    if (criada && Date.now() - criada < 3 * 864e5) { GS.daConta.gravar(VISTO_FUTURO, '1'); return; }
+    await GS.licenca?.pronta;
+    // a abertura fica por cima de tudo: espera ela sair (no máximo 10 s)
+    for (let t = 0; document.querySelector('.abertura') && t < 10000; t += 150) await new Promise(r => setTimeout(r, 150));
+    if (document.querySelector('.modal-backdrop, .atualizar-obrigatorio')) return;
+    GS.daConta.gravar(VISTO_FUTURO, '1');
+    abrirNovidadeFuturo();
+  }
+
+  // a novidade decide primeiro; se ela abrir, o convite vê a janela e fica para a próxima tela
+  const iniciar = () => novidadeFuturo().catch(e => console.warn('novidade do saldo futuro', e)).then(convite);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar);
+  else iniciar();
+
+  GS.avisosApp = { versaoConferida, _testes: { menor, abrirNovidadeFuturo } };
 })();

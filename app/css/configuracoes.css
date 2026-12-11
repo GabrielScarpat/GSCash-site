@@ -220,10 +220,10 @@ button.cfg-item:hover, a.cfg-item:hover { background: var(--surface-2); }
 }
 .tema-previa i { border-radius: 5px; background: var(--c); box-shadow: inset 0 0 0 1px var(--l); }
 .tema-previa i:first-child { background: var(--s); box-shadow: none; }
-.tema-previa.escuro { --f: #0E1B2C; --c: #15263A; --l: #2D4463; --s: #1A3352; }
+.tema-previa.escuro { --f: #000000; --c: #141414; --l: #2E2E2E; --s: #262626; }
 /* automático: a metade da direita é a mesma tela no escuro */
 .tema-previa .metade {
-  --f: #0E1B2C; --c: #15263A; --l: #2D4463; --s: #1A3352;
+  --f: #000000; --c: #141414; --l: #2E2E2E; --s: #262626;
   position: absolute; inset: 0 0 0 50%; display: grid; grid-template-rows: 1.4fr 1fr 1fr; gap: 6px;
   padding: 9px 9px 9px 0; background: var(--f);
 }

@@ -4,28 +4,29 @@
    Vale quando o js/tema.js marca <html data-tema="escuro">. O modo claro não passa por aqui.
    Primeiro as cores trocadas em bloco (as variáveis de base.css e painel.css); depois os pontos
    que ainda tinham cor escrita direto no CSS. Visual aprovado no Figma em 01/12/2026
-   ("GSCASH · Modo escuro"). */
+   ("GSCASH · Modo escuro"); em 11/12/2026 o fundo azul-marinho virou preto ("Preto total":
+   fundo preto, cartões em cinza neutro, logo creme; os destaques e o botão creme continuam). */
 
 :root[data-tema="escuro"] {
-  --bg: #0E1B2C;
-  --surface: #15263A;
-  --surface-2: #1A2D44;
-  --chip: #21354D;
-  --chip-hover: #2A4260;
-  --border: #213248;
-  --border-strong: #2D4463;
+  --bg: #000000;
+  --surface: #141414;
+  --surface-2: #1C1C1C;
+  --chip: #262626;
+  --chip-hover: #313131;
+  --border: #1F1F1F;
+  --border-strong: #2E2E2E;
 
   --text: #F3EFE4;
-  --text-2: #C5CCD6;
-  --muted: #8696AB;
+  --text-2: #C9C7C1;
+  --muted: #8C8A85;
 
   /* azul de destaque (seleção, links, barras). O botão principal é creme: ver .btn-primary abaixo */
   --primary: #4D80CC;
   --primary-hover: #5E8FD6;
-  --primary-soft: #1F3A5E;
+  --primary-soft: #182A42;
 
   --danger: #F59A8C;
-  --danger-soft: #4A2A2C;
+  --danger-soft: #3A2224;
   --warning: #F5B878;
   --success: #8CDB9E;
 
@@ -35,13 +36,13 @@
   --saiu: #F59A8C;
   --investiu: #F2C462;
   --investiu-texto: #F2C462;
-  --investiu-soft: #3A3220;
+  --investiu-soft: #2E2818;
 
   /* cores novas usadas só aqui */
   --creme: #F3EFE4;
   --navy: #0E1B2C;
   --link: #A9C4EE;
-  --saldo: #1A3352;
+  --saldo: #1C1C1C;
   --alerta-txt: #F5B878;
 
   color-scheme: dark;
@@ -84,14 +85,17 @@
 [data-tema="escuro"] .carregando-aviso.problema { background: rgba(245, 184, 120, .12); color: var(--alerta-txt); }
 [data-tema="escuro"] .estado-txt.alerta { color: var(--alerta-txt); }
 
-/* ---------- Saldo: azul sólido, sem degradê nem círculo ---------- */
-[data-tema="escuro"] .saldo-card { background: var(--saldo); border: 1px solid var(--border-strong); box-shadow: none; color: var(--creme); }
+/* ---------- Saldo: cinza sólido, sem degradê nem círculo ---------- */
+[data-tema="escuro"] .saldo-card { background: var(--saldo); border: 1px solid var(--border-strong); box-shadow: none; color: var(--creme); --f-anel: var(--saldo); }
+/* o gráfico do saldo futuro dentro do cartão: no cinza ele volta ao verde e vermelho do resto do app
+   (no claro, com o cartão azul, continua creme e coral) */
+[data-tema="escuro"] .saldo-card { --f-pos: var(--entrou); --f-neg: var(--saiu); }
 [data-tema="escuro"] .saldo-card::after { display: none; }
 
 /* ---------- Celular: barra de abas, botão + e menu Mais em vidro escuro ---------- */
 @media (max-width: 640px) {
   [data-tema="escuro"] .barra-celular {
-    background: rgba(26, 45, 68, .82);
+    background: rgba(28, 28, 28, .82);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, .10), inset 0 0 0 1px rgba(255, 255, 255, .10), 0 10px 30px rgba(0, 0, 0, .45);
   }
   [data-tema="escuro"] .barra-celular::before { background: linear-gradient(180deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, 0)); }
@@ -102,7 +106,7 @@
   [data-tema="escuro"] .fab-novo { box-shadow: 0 8px 20px rgba(0, 0, 0, .45); }
   [data-tema="escuro"] .mais-veu { background: rgba(0, 0, 0, .45); }
   [data-tema="escuro"] .menu-mais {
-    background: rgba(26, 45, 68, .9);
+    background: rgba(28, 28, 28, .9);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, .10), inset 0 0 0 1px rgba(255, 255, 255, .12), 0 14px 36px rgba(0, 0, 0, .5);
   }
   [data-tema="escuro"] .menu-mais a:active,
@@ -118,7 +122,7 @@
 [data-tema="escuro"] .mes-pop,
 [data-tema="escuro"] .cal-pop { background: var(--surface-2); box-shadow: 0 18px 44px rgba(0, 0, 0, .5); }
 [data-tema="escuro"] .rodas::after {
-  background: linear-gradient(var(--surface-2) 0%, rgba(26, 45, 68, 0) 32%, rgba(26, 45, 68, 0) 68%, var(--surface-2) 100%);
+  background: linear-gradient(var(--surface-2) 0%, rgba(28, 28, 28, 0) 32%, rgba(28, 28, 28, 0) 68%, var(--surface-2) 100%);
 }
 [data-tema="escuro"] .switch::after { background: var(--creme); }
 [data-tema="escuro"] .compra-forma .opcao-serie.sel .ic { background: var(--surface); }
@@ -129,7 +133,7 @@
 [data-tema="escuro"] .valor-transf input::placeholder,
 [data-tema="escuro"] .chave-campo textarea::placeholder { color: var(--muted); }
 [data-tema="escuro"] .mes-grid button.vazio,
-[data-tema="escuro"] .cal-day.out { color: #4A5D75; }
+[data-tema="escuro"] .cal-day.out { color: #4A4A4A; }
 
 /* ---------- Texto em cima do azul de destaque: azul escuro, não branco ---------- */
 [data-tema="escuro"] .pacote-head .tile,
@@ -201,10 +205,18 @@
 /* ---------- Lembrete diário: "já está ligado" ---------- */
 [data-tema="escuro"] .lem-ligado { background: rgba(140, 219, 158, .1); border-color: rgba(140, 219, 158, .35); }
 
-/* ---------- Avatar da conta: azul fundo com letra creme ---------- */
+/* ---------- Avatar da conta: cinza com letra creme ---------- */
 [data-tema="escuro"] .conta-btn,
 [data-tema="escuro"] .conta-av,
-[data-tema="escuro"] .cfg-avatar { background: #22406A; color: var(--creme); box-shadow: inset 0 0 0 1px var(--border-strong); }
+[data-tema="escuro"] .cfg-avatar { background: var(--chip); color: var(--creme); box-shadow: inset 0 0 0 1px var(--border-strong); }
+
+/* ---------- Logo do GSCASH em creme (no claro ela é azul) ----------
+   topo do computador, estados vazios, abertura e os ícones do app (convite para instalar, lembrete) */
+[data-tema="escuro"] .logo { color: var(--creme); }
+[data-tema="escuro"] .empty::before { background: var(--creme); opacity: .14; }
+[data-tema="escuro"] .abertura { background: #000000; }
+[data-tema="escuro"] .convite-app .icone-app,
+[data-tema="escuro"] .lem-icone-app { background: var(--chip); box-shadow: inset 0 0 0 1px var(--border-strong); }
 
 /* ---------- "Nova transação" do topo: azul, como o + do celular ---------- */
 [data-tema="escuro"] .topbar .btn-primary[data-acao="novo-gasto"] { background: var(--primary); color: #FFFFFF; }
@@ -228,4 +240,4 @@
   color-scheme: light;
 }
 /* a mesa cinza atrás das folhas na prévia */
-[data-tema="escuro"] .rel-previa { background: #0A1522; }
+[data-tema="escuro"] .rel-previa { background: #0A0A0A; }

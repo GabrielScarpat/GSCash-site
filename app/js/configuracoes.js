@@ -83,7 +83,7 @@
   const TEMAS = [
     ['auto', 'Automático', 'Segue o aparelho'],
     ['claro', 'Claro', 'Creme, como sempre'],
-    ['escuro', 'Escuro', 'Azul escuro'],
+    ['escuro', 'Escuro', 'Preto'],
   ];
 
   function desenharTemas() {

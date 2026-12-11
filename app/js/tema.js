@@ -33,7 +33,7 @@
     raiz.setAttribute('data-tema', escuro ? 'escuro' : 'claro');
     raiz.style.colorScheme = escuro ? 'dark' : 'light';
     var cor = document.querySelector('meta[name="theme-color"]');
-    if (cor) cor.setAttribute('content', escuro ? '#0E1B2C' : '#F3EFE4');
+    if (cor) cor.setAttribute('content', escuro ? '#000000' : '#F3EFE4');
     try {
       document.dispatchEvent(new CustomEvent('gs:tema', { detail: { escuro: escuro, escolha: e } }));
     } catch (_) { /* navegador antigo: só não avisa */ }
